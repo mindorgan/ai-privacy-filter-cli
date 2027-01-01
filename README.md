@@ -1,0 +1,180 @@
+# AI Privacy Filter — CLI only
+
+[한국어](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [தமிழ்](README.ta.md)
+
+Claude Code, OpenAI Codex, Google Antigravity CLI의 HTTPS 요청을 기본 차단(default deny)하고 필요한 모델/API 경로만 허용하는 로컬 필터입니다. GUI 데스크톱 앱 및 브라우저 확장은 더 이상 포함하지 않습니다.
+
+## 지원 OS
+
+| OS | 격리 방식 | 검증 상태 |
+|---|---|---|
+| macOS | 프로세스별 sandbox-exec | 실제 로컬 프록시/직접 TCP·UDP 차단, 6개 동시 검사 및 중첩 합성 CLI 호출 확인 |
+| Linux | bubblewrap 네트워크 네임스페이스 + 비공개 UNIX 소켓 릴레이 | Arch Linux에서 6개 동시 프록시·격리 자체 검사 및 중첩 호출 합성 테스트 통과; 실제 대화 검증 필요 |
+| Windows | WSL2에서 Linux용 CLI 실행 | PowerShell 래퍼/인자 처리 시험, 실제 WSL2 시험 필요 |
+
+Windows 네이티브 실행 파일은 지원하지 않습니다. WSL2를 이용하는 방법은 [Windows 설치 안내](windows/README.md)를 보세요. 격리나 프록시 검사 실패 시 보호되지 않은 CLI로 대체 실행하지 않습니다.
+
+### 필요한 도구
+
+- Python 3.9+, curl, uv/uvx. 프록시는 uvx로 Python 3.12 및 mitmproxy 12.3.2를 준비합니다. 처음 실행 시 의존성 다운로드가 발생할 수 있습니다.
+- macOS: sandbox-exec (OS 제공; 제거되거나 작동하지 않으면 실행 거부).
+- Linux/WSL2: 최신 bubblewrap (bwrap, `--disable-userns` 지원), unprivileged user namespaces를 허용하는 커널. 배포판 정책으로 거부되면 보호 실행도 중단합니다.
+- 사용할 공식 CLI를 **해당 운영체제에서** 설치하고 미리 로그인하세요. 복사한 Mac 실행 파일, 인증 토큰이나 세션은 사용하지 않습니다. 인증/재로그인/업데이트 요청 중 일부는 보호 모드에서 거절될 수 있습니다.
+
+## 설치
+
+Mac/Homebrew 환경의 예:
+
+```sh
+brew install uv python@3.12
+cd /path/to/ai-privacy-filter
+./install.sh
+```
+
+Ubuntu/Debian의 예:
+
+```sh
+sudo apt-get update
+sudo apt-get install python3 python3-venv curl ca-certificates bubblewrap
+# uv는 공식 설치 안내를 참조
+cd /path/to/ai-privacy-filter
+chmod +x install.sh
+./install.sh
+```
+
+Arch Linux의 예 (전체 업데이트도 수행하므로 재부팅 가능한 시점에):
+
+```sh
+sudo pacman -Syu --needed python curl bubblewrap uv
+cd /path/to/ai-privacy-filter
+chmod +x install.sh
+./install.sh --check
+```
+
+uv 설치: https://docs.astral.sh/uv/getting-started/installation/
+
+설치 스크립트는 현재 프로젝트 위치를 그대로 사용하여 `~/.local/bin`에 CLI 전용 링크를 만듭니다. 다른 바이너리를 덮어쓰거나 셸/시스템 설정을 수정하지 않습니다. 필요하면 PATH에 `$HOME/.local/bin`을 추가하세요. 프로젝트는 설치 후 같은 위치에 두세요. `./install.sh --check`는 설치 후 세 제공자의 네트워크 검사도 실행합니다.
+
+### 실행 전 점검
+
+```sh
+ai-privacy-filter check claude
+ai-privacy-filter check codex
+ai-privacy-filter check antigravity
+```
+
+모델 계정이나 실제 대화 없이 다음 사항을 시험합니다: 별도의 네트워크 격리, 직접 TCP/UDP 차단, 로컬 프록시 접근, 미지의 HTTPS 대상 및 알려진 분석 경로에 대한 403 응답. **매번 보호 실행할 때도 통과해야만 모델 CLI가 시작됩니다.** 점검용 차단 요청도 로그에 포함될 수 있으며 실제 앱의 전송 시도를 뜻하지 않습니다.
+
+### 사용
+
+원하는 프로젝트 폴더에서:
+
+```sh
+claude-filtered
+claude-filtered --resume
+codex-filtered
+codex-filtered resume --last
+antigravity-filtered
+antigravity-filtered -c
+```
+
+기존 스크립트도 사용 가능합니다: `start-claude.sh`, `start-codex.sh`, `start-antigravity.sh`. 해당 필터 폴더 밖에서는 절대경로로 실행해도 작업 디렉터리는 유지됩니다. 평소의 `claude`, `codex`, `agy`는 변경하지 않으며 필터가 적용되지 않습니다.
+
+SSH/Herdr 터미널 내부에서 위의 filtered 명령을 실행해도 됩니다. 공식 Claude Remote Control은 별도 명시적 실행 `start-claude-remote.sh [session name]`으로만 사용하도록 유지했습니다. 원격 모드는 서버에 세션 정보가 동기화될 수 있습니다. Codex/Antigravity의 보호 모드에서는 공유 서버/클라우드/원격 제어 모드를 허용하지 않습니다.
+
+### 기존 CLI 이름을 보호 실행으로 연결 (선택 사항)
+
+일반 `claude`, `codex`, `agy` 호출을 필터로 연결하려면 Bash/Zsh 세션에서 다음 스크립트를 읽어들입니다.
+
+```sh
+source /absolute/path/to/ai-privacy-filter/enable-filter-path.sh
+claude
+codex
+agy
+# 현재 셸에서 원래 명령으로 돌아가려면:
+source /absolute/path/to/ai-privacy-filter/disable-filter-path.sh
+```
+
+이미 같은 이름의 셸 별칭(alias)이나 함수가 래퍼보다 우선하면 활성화를 중단하고 원래 PATH를 복원합니다. 그 별칭/함수를 먼저 정리하세요. 보호 CLI에서 Bash/Zsh를 통해 같은 공급자의 CLI를 다시 실행하면 부모 세션의 검증된 프록시와 인증서를 재사용합니다. 부모 종료 시 함께 네트워크 접근을 잃습니다. 다른 공급자를 중첩 호출하는 것은 기본 공급자별 격리 모드에서 거절됩니다.
+
+교차 호출이 필요한 경우(예: Claude가 터미널에서 Codex를 호출)만 선택적으로 다음 모드를 활성화합니다.
+
+```sh
+source /absolute/path/to/ai-privacy-filter/enable-filter-path.sh --cross-provider
+claude
+# 또는 일회성 실행:
+claude-filtered --privacy-cross-provider
+```
+
+인자 있는 셸 스크립트에서는 기본 모드를 명시하려면 `source enable-filter-path.sh --isolated`, 해제할 때는 `source disable-filter-path.sh --`를 사용할 수 있습니다.
+
+이 모드는 한 부모 세션에서 Claude·Codex·Antigravity의 일반 API 허용 목록을 합칩니다. 알려진 분석 경로와 미등록 경로는 계속 차단하지만 각 CLI의 공급자별 네트워크 경계는 넓어집니다. 개인정보 보호를 우선할 때에는 기본 모드를 사용하세요. 보호 중인 원격 제어 세션과는 함께 사용할 수 없습니다.
+
+원본 CLI 바이너리는 변경하지 않습니다. 현재 셸과 그 자식 프로세스가 상속받는 PATH에만 래퍼를 추가합니다. 셸 시작 설정을 수정하지 않으며, 이미 실행 중인 프로그램이나 절대경로로 실행한 원본 바이너리에는 적용되지 않습니다. 로그인/업데이트 등 원본 실행이 필요한 경우 명시적으로 해제하세요. 래퍼가 실패하면 보호되지 않은 실행으로 대체하지 않습니다.
+
+### 여러 보호 세션 동시 실행
+
+세 제공자 모두 한 번에 여러 보호 세션을 실행할 수 있습니다. 각 세션의 프록시 포트, 임시 CA, 정책 사본, 종료 마커는 분리됩니다. 제공자별 차단 로그는 동시 쓰기에 안전하도록 회전시키며, 메모리와 프로세스 사용량은 세션 수에 따라 늘어납니다.
+
+```sh
+ai-privacy-filter status all
+ai-privacy-filter status claude
+# 출력된 SESSION_ID를 사용해 선택한 세션만 종료:
+ai-privacy-filter stop claude SESSION_ID
+# 제공자별 모든 보호 세션 종료:
+ai-privacy-filter stop claude
+# 현재 모든 보호 세션 종료:
+ai-privacy-filter stop all
+```
+
+업그레이드하기 전 기존 보호 세션을 먼저 종료하세요. 각 실행은 새 정책 사본을 사용하며, 이미 실행 중인 세션의 규칙을 조용히 변경하지 않습니다.
+
+### 종료 및 차단 기록
+
+```sh
+# CLI 종료 또는 Ctrl+C 시 자동 정리
+ai-privacy-filter stop claude
+ai-privacy-filter stop codex
+ai-privacy-filter stop antigravity
+ai-privacy-filter stop all
+# 또는 프로젝트의 ./stop-filter.sh
+ai-privacy-filter logs claude --summary
+ai-privacy-filter logs codex --follow
+ai-privacy-filter logs antigravity -n 100
+```
+
+기존 `show-*-log.sh`, `stop-*.sh` 별칭도 유지합니다. 중지 명령은 선택된 보호 세션만 종료하며 일반 CLI나 다른 터미널에 영향이 없습니다. 제공자 또는 all을 지정하면 해당 범위의 현재 세션 전체를 중지합니다.
+
+프록시는 세션별 임시 인증서를 앱 환경에서만 사용합니다. 시스템 인증서 저장소/전역 프록시/방화벽 수정 없이 운영하고 프록시가 실패하면 해당 CLI를 종료합니다. TLS 상위 서버 인증서 검증은 유지합니다. 차단 로그는 사용자만 읽을 수 있는 로컬 JSONL로 제한, 1MiB씩 최대 4개 회전. 시각·HTTP 메서드·호스트명·가려진 경로·차단 이유만 저장하고 요청/응답 본문, 헤더, 쿠키, 인증 토큰, 쿼리를 저장하지 않습니다.
+
+## 보호 범위와 한계
+
+- 정확한 API 호스트, HTTPS 포트 443, 메서드, 전체 경로만 허용합니다. Claude 및 Codex의 조직 관리 설정 조회(GET)는 보안/권한 정책 적용을 위해 허용하고, 원격 제어 및 분석 전송 경로와 구분합니다. 자체 호스팅 조직 관리 설정은 관리자에게 확인하여 정확한 HTTPS 조회 경로만 검토 후 허용해야 합니다. 미등록 경로 및 알려진 분석/이벤트/메트릭 요청은 차단합니다.
+- URL 필터는 **정상적으로 허용된 모델 요청의 내용**까지 분리하지 못합니다. 서비스 측 저장, 조직의 Compliance API/관리자 조회, 동일 요청에 포함된 컨텍스트를 차단하지 않습니다.
+- 실행 환경 격리는 임의의 악성 코드가 동일 사용자 권한으로 다른 호스트 IPC·파일·OS 브로커를 사용하는 것까지 막는 보안 샌드박스가 아닙니다. Linux에서는 일반 프로젝트 파일 접근을 유지하기 위해 호스트 파일시스템을 일부 공유하므로 Docker 소켓 등의 별도 호스트 IPC에 유의하세요. WSL2에서는 Windows 실행 파일 실행(interop)을 비활성화해야 합니다.
+- 정상 API에 없는 로그인, 업데이트, MCP, 외부 네트워크 도구 등은 실패할 수 있습니다. 이 때문에 전체 도메인이나 모든 HTTP 경로를 허용하지 마세요. 새 버전은 실제 합성 요청으로 검사해야 합니다.
+- 보호 CLI에서 모델을 실행하기 전 원본 공급자 명령의 설치/로그인과 OS 지원 상태를 확인하세요. Mac의 기존 `vendor/agy`는 로컬 검증된 바이너리지만 다른 컴퓨터용 소스 패키지에는 담지 않습니다.
+
+## 개발/검증
+
+```sh
+python3 -m unittest -v test_policy test_claude_remote_policy test_filter_cli test_linux_guard test_path_shims test_block_log
+python3 policy.py POST https://chatgpt.com/backend-api/wham/analytics-events/events
+python3 policy.py POST https://api.openai.com/v1/responses
+```
+
+네트워크 소켓 시험은 루프백 사용 권한이 필요합니다. 외부 서비스에 사용자 데이터나 인증정보를 보내지 않습니다. Linux 전용 통합 검사는 실제 bubblewrap 동작 환경에서 실행하세요.
+
+## 배포
+
+`dist/ai-privacy-filter-cli-v1.5.zip`은 명시적으로 선택된 프로젝트 소스, 테스트, 설치 안내, Windows 래퍼만 포함하는 이식용 ZIP입니다. 로그, 실행 상태, 인증서, 키, 사용자 설정, 클라이언트 바이너리는 포함하지 않습니다. 압축을 푼 대상 컴퓨터에서 해당 OS의 공식 CLI와 의존성을 별도로 설치하세요.
+
+참고: [Claude Code 설정](https://code.claude.com/docs/en/env-vars), [OpenAI Codex 설정](https://learn.chatgpt.com/docs/config-file/config-advanced), [mitmproxy](https://docs.mitmproxy.org/stable/), [bubblewrap](https://github.com/containers/bubblewrap), [WSL 설치](https://learn.microsoft.com/windows/wsl/install).
+
+## MCP·플러그인 호환성 (v1.4)
+
+Claude Code의 조직 플러그인·스킬·마켓플레이스·MCP 서버 목록, Codex의 설치·추천·공유 플러그인 카탈로그, Antigravity의 공식 Google 플러그인 JSON 카탈로그에 대해 검증된 GET 조회 경로만 허용합니다. 요청 본문, 프로토콜 업그레이드, 미확인 쿼리와 페이지 토큰은 차단합니다. 실제 외부 MCP 도구 호출, Artifacts 게시, 플러그인 다운로드/설치, 원격 세션, 텔레메트리는 별도 허용하지 않습니다. 로컬 stdio MCP는 별도로 차단된 네트워크에 접근하지 않는 한 사용할 수 있습니다.
+
+## MCP 연결 및 도구 탐색 (v1.5)
+
+Codex의 공식 커넥터 디렉터리와 메타데이터 조회, hosted MCP의 초기화·도구/리소스/프롬프트 목록·ping·세션 정리만 허용합니다. 실제 `tools/call`, `resources/read`, 프롬프트 본문 조회, 업로드, Artifacts 및 임의 JSON-RPC는 허용하지 않습니다. 디렉터리 페이지 토큰과 앱 ID는 같은 프록시가 공식 서버에서 받은 값만 재사용할 수 있으며 해시만 일시 메모리에 보관합니다. 요청 본문이나 메타데이터는 기록하지 않습니다. Claude와 Antigravity의 로컬 플러그인 및 stdio MCP는 기존 정책대로 사용 가능합니다. 외부 MCP 도구는 해당 서버와 필요한 동작을 개별적으로 검토해야 합니다.
