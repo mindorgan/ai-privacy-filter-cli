@@ -57,7 +57,7 @@ MACOS_FILES=(
 FILES=FILES+MACOS_FILES+("tests/test_macos_vm_config.py",)
 def main():
     dist=BASE/'dist';dist.mkdir(exist_ok=True)
-    out=dist/'ai-privacy-filter-cli-v1.9.0.zip';tmp=out.with_suffix('.tmp')
+    out=dist/'ai-privacy-filter-cli-v1.9.1.zip';tmp=out.with_suffix('.tmp')
     with ZipFile(tmp,'w',compression=ZIP_DEFLATED) as archive:
         for name in FILES:
             source=BASE/name
