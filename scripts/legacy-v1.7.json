@@ -1,0 +1,229 @@
+{
+  "files": {
+    ".gitignore": {
+      "new": ".gitignore",
+      "sha256": "97a0016274389ce5307a5d02730cafa39f9b23311ef4bf507e7fd99f3e563e47"
+    },
+    "README.de.md": {
+      "new": "docs/README.de.md",
+      "sha256": "48a8d99ac4a034a2a4446077d5146e324f5efb39ad5acbf7a2f089a745a8b436"
+    },
+    "README.en.md": {
+      "new": "docs/README.en.md",
+      "sha256": "53e33ec5e4d15483cacd6d2ab377c1745671c8283edcaa617f3093dc9d53dc27"
+    },
+    "README.md": {
+      "new": "README.md",
+      "sha256": "d5f7caf04274854fd66a3306d0e61d61b636de622700d9ca011855afe93c1972"
+    },
+    "README.ta.md": {
+      "new": "docs/README.ta.md",
+      "sha256": "334aa63e9fa14b6abba2f7d2b45338bb342cf148537ea817dd9369af9e341ff2"
+    },
+    "antigravity-filter-log.py": {
+      "new": "scripts/filter_cli.py",
+      "sha256": "a2f12c4f40114320e6c0768ec18a1907557f6054730ab2d9f1dccb101f053936"
+    },
+    "antigravity-filtered.py": {
+      "new": "scripts/filter_cli.py",
+      "sha256": "8e192c06c0bdc3e7cbd8d75cc9b49710df2a5c2db6b9540a37816c11f8eae0e8"
+    },
+    "build-release.py": {
+      "new": "scripts/build-release.py",
+      "sha256": "636d3d617485cd1c994f40b32add83165d71f11e4e3d9b74803b7584fef6887e"
+    },
+    "claude-filtered.py": {
+      "new": "scripts/filter_cli.py",
+      "sha256": "72c8ed97067a4c27eb964ed6e90ace642004a95622b08c68afb3eb0608a864ea"
+    },
+    "codex-filter-log.py": {
+      "new": "scripts/filter_cli.py",
+      "sha256": "026459b52311321cabbaba64874f0a3e6ef5fb3694ba6d8273f3fcf9edc7cf26"
+    },
+    "codex-filtered.py": {
+      "new": "scripts/filter_cli.py",
+      "sha256": "9fe5da8143d6696f58ee187e908cabe7d7ea653b1406e3ac5a7afb497f2cb0d4"
+    },
+    "disable-filter-path.sh": {
+      "new": "disable-filter-path.sh",
+      "sha256": "93ee9c3b87b97a45c93d3536b33b43cc546faf3e225b8a16d106d8f255bfe5b6"
+    },
+    "enable-filter-path.sh": {
+      "new": "enable-filter-path.sh",
+      "sha256": "a8d711c37f466db2cc96b4009fd6988968089faba4f638a5c313d789198365ae"
+    },
+    "external_mcp.py": {
+      "new": "src/ai_privacy_filter/external_mcp.py",
+      "sha256": "6d500deaa1344ec06d27f4d75bb8edc0b1b70e99914e77b109e9673c68ee75a9"
+    },
+    "filter-log.py": {
+      "new": "scripts/filter_cli.py",
+      "sha256": "775be05916a8f491f30854887c2fc2af66136c4a1596cb0be4af6ef2a5b5054c"
+    },
+    "filter_addon.py": {
+      "new": "src/ai_privacy_filter/filter_addon.py",
+      "sha256": "2755de1942b09200913e97545f4626a0d2b402936845f6c68973afd23b43871f"
+    },
+    "filter_cli.py": {
+      "new": "src/ai_privacy_filter/filter_cli.py",
+      "sha256": "eefa6cc8d848a24388f6940748acf4314667e052c690b901b766dca22390749c"
+    },
+    "install.sh": {
+      "new": "install.sh",
+      "sha256": "76efe199df180e9c9a2f29e9f76608071df19ae0c454997adf5a8ada7f2ce790"
+    },
+    "linux_guard.py": {
+      "new": "src/ai_privacy_filter/linux_guard.py",
+      "sha256": "1b3302732babfd46ea3a3211670323d94d04948c1abac728a13640ab38a33f1d"
+    },
+    "metadata_scope.py": {
+      "new": "src/ai_privacy_filter/metadata_scope.py",
+      "sha256": "57271bba75cc9eb32c63ce81e4b220902ac3c4a7ce9bbfc6e255418a4c319f3c"
+    },
+    "path_shims.py": {
+      "new": "src/ai_privacy_filter/path_shims.py",
+      "sha256": "5e0652019a056f570a88cbc8e690559dfd37da894689b99aa474a18a4f417469"
+    },
+    "policy.py": {
+      "new": "src/ai_privacy_filter/policy.py",
+      "sha256": "d0c3839d98e5d33c9ca545c7f7f0ba1977286e2f4716bb2da28dffe070a83160"
+    },
+    "route_exceptions.py": {
+      "new": "src/ai_privacy_filter/route_exceptions.py",
+      "sha256": "62e193f4dee6f6ca14c5603d4cf3ba52d116cce82cb35b9db12eb9228cc70fa1"
+    },
+    "run-filter.sh": {
+      "new": "scripts/run-filter.sh",
+      "sha256": "abc62a3cbeb4b2b3546e48610366db5532925a6fb0bef21a24d8155edb01cba1"
+    },
+    "show-antigravity-log.sh": {
+      "new": "scripts/show-antigravity-log.sh",
+      "sha256": "34be6e397b55d51efa15506bdd9b0637b0b8359a8eba066b97685fcb4acb2240"
+    },
+    "show-claude-log.sh": {
+      "new": "scripts/show-claude-log.sh",
+      "sha256": "a620233fdf21ac0fe355ea7c06124ac0d9607556984635b544edae90c687e13a"
+    },
+    "show-codex-log.sh": {
+      "new": "scripts/show-codex-log.sh",
+      "sha256": "e399b2445529f42c7e7f24aabff979d64632ab57d3bdd9795d34b5060e8d728c"
+    },
+    "start-antigravity.sh": {
+      "new": "scripts/start-antigravity.sh",
+      "sha256": "9fe4859d7e5faa38f6ea48c3560d75f23d395c9f9b93e818d35a940a9bcc38f4"
+    },
+    "start-claude-remote.sh": {
+      "new": "scripts/start-claude-remote.sh",
+      "sha256": "8980fad857b1ed042d695d5759e4badf9c1a1527bb0c36c18b20c2438c23d7fc"
+    },
+    "start-claude.sh": {
+      "new": "scripts/start-claude.sh",
+      "sha256": "a12afe6599fb73fff60a28ee4fc74d8f8c04a69507d7adbf7586a4e44a0b49b2"
+    },
+    "start-codex.sh": {
+      "new": "scripts/start-codex.sh",
+      "sha256": "f04e5c411d371563b086c3131c90fc687c171ade9ace2baca53d8b999172b459"
+    },
+    "stop-antigravity-filter.py": {
+      "new": "scripts/filter_cli.py",
+      "sha256": "3a9af62447dae921b51a00abd756fbb89072f4c60623d19d9f7ab5b30610d5cc"
+    },
+    "stop-antigravity.sh": {
+      "new": "scripts/stop-antigravity.sh",
+      "sha256": "5039d198fcee1c75910d1da7f558d2c20a05956ca47484cb4391e8b7f9c7dae5"
+    },
+    "stop-claude.sh": {
+      "new": "scripts/stop-claude.sh",
+      "sha256": "e59462523241ab149b89a872c016ed1233431a16e8327a83aedd9748c6d05940"
+    },
+    "stop-codex-filter.py": {
+      "new": "scripts/filter_cli.py",
+      "sha256": "b173a0a6a4651e00653feb10914b32c7ca933a1a63d780e3d81fcb1f1779ffc1"
+    },
+    "stop-codex.sh": {
+      "new": "scripts/stop-codex.sh",
+      "sha256": "d3e454757f6b9c037534211bd7c5f4cac117b0f88bb3d1716cb131b364d62673"
+    },
+    "stop-filter.command": {
+      "new": "scripts/stop-filter.command",
+      "sha256": "2dd9fe8f8df2e59739608f3ec3bb45113876cb1a5bf8894c21ef93b800e1a8d5"
+    },
+    "stop-filter.py": {
+      "new": "scripts/filter_cli.py",
+      "sha256": "4496356171685ef1d919532a94b5fb37d4687ee8ea0e8fb69d2e0b2f8595d690"
+    },
+    "stop-filter.sh": {
+      "new": "scripts/stop-filter.sh",
+      "sha256": "33017e078813cceacb17621d448dacca4cb13c68a4ddbf07f6a88b55830d0be5"
+    },
+    "test_block_log.py": {
+      "new": "tests/test_block_log.py",
+      "sha256": "c87e6453b6f0132edafc9ec2ed7d2fb0478a3676302151862360ffba00af9899"
+    },
+    "test_claude_remote_policy.py": {
+      "new": "tests/test_claude_remote_policy.py",
+      "sha256": "71459a83a6f35db56e5188e4f81b9c9715abb30e1506e1b2b4594221b8f16edd"
+    },
+    "test_external_mcp.py": {
+      "new": "tests/test_external_mcp.py",
+      "sha256": "43aa44f1e86b533b77e996946c0427a826aac30495557a2f4c22b9af9fad1be4"
+    },
+    "test_filter_cli.py": {
+      "new": "tests/test_filter_cli.py",
+      "sha256": "f08271a866dee6b7675c91bf878be00c23181c3aef9267a61cef7f54b1e1c55a"
+    },
+    "test_linux_guard.py": {
+      "new": "tests/test_linux_guard.py",
+      "sha256": "6507e700a2ceb53fd320db3360b20447d0e6d87abdc1f27788ea000c21b8fd24"
+    },
+    "test_metadata_scope.py": {
+      "new": "tests/test_metadata_scope.py",
+      "sha256": "e76ecf313e88a43bb4fe692b42eb4aa8c4ba9222762c3c57cb864e2bb35d1147"
+    },
+    "test_path_shims.py": {
+      "new": "tests/test_path_shims.py",
+      "sha256": "f5d56cb9ddbed4b5de21759742619a1b8a1a5bef721e368ae40463d8ac798309"
+    },
+    "test_policy.py": {
+      "new": "tests/test_policy.py",
+      "sha256": "e14d82c3c2ca03a34f069d4b0e4b33960030584da7313181a1eff8e5a74f4f28"
+    },
+    "test_route_exceptions.py": {
+      "new": "tests/test_route_exceptions.py",
+      "sha256": "ecaef1531b525cacba2e345499d5ebcd6853b5b470650f2c7db9b89afae69640"
+    },
+    "windows/README.de.md": {
+      "new": "windows/README.de.md",
+      "sha256": "8463a33c31673d04be1f043fe3e4568b8abbe9c6a8772785dcdcb4031f8123b9"
+    },
+    "windows/README.en.md": {
+      "new": "windows/README.en.md",
+      "sha256": "1b65d171fa1e84e9ffae2d209af0a199b2f6070eb4b479e7b7ae6439d26e8ae6"
+    },
+    "windows/README.md": {
+      "new": "windows/README.md",
+      "sha256": "ae20a816efcdb8a854645dd35784b14a82530a433f9e786001efe0edd2b296c3"
+    },
+    "windows/README.ta.md": {
+      "new": "windows/README.ta.md",
+      "sha256": "abfd2e324f79bd1107db4160284cb7dfb490e657c106ebb6c1780da5130646db"
+    },
+    "windows/common.ps1": {
+      "new": "windows/common.ps1",
+      "sha256": "387ed6e2eadf01f357dcb7f127fdb69f4139d14bea7e818b0708895ffe91cf56"
+    },
+    "windows/install.ps1": {
+      "new": "windows/install.ps1",
+      "sha256": "cfa16071f6a34a443d44cc8016dd54817e05042376d358fa4909e41a9220a473"
+    },
+    "windows/run.ps1": {
+      "new": "windows/run.ps1",
+      "sha256": "5982a288f2874d899cc3bd318cd0e04481555e6c2bb9fb05491d12a523db16d4"
+    },
+    "windows/test_launcher.py": {
+      "new": "windows/test_launcher.py",
+      "sha256": "73e31282c28ee74160a0ebf2264e456f4934f0e99d5e16cadb7a0335a24f6045"
+    }
+  },
+  "version": "1.7"
+}
