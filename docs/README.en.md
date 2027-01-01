@@ -8,6 +8,8 @@ A local HTTPS filter for Claude Code, OpenAI Codex, and Google Antigravity CLI. 
 
 [Mac VM guide](../macos_vm/README.md)
 
+PATH activation also creates `claude0`, `codex0`, and `agy0`. These explicitly invoke the separately installed native CLI **without the privacy filter or VM**. Keep using `claude`, `codex`, and `agy` for protected work. Zero aliases refuse to launch from an existing protected parent; install the native CLI separately if needed.
+
 ## Supported operating systems
 
 | OS | Isolation mechanism | Verification status |

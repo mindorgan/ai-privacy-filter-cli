@@ -8,6 +8,8 @@ Ein lokaler Netzwerkfilter für Claude Code, OpenAI Codex und Google Antigravity
 
 [Mac-VM-Anleitung](../macos_vm/README.md)
 
+Die PATH-Aktivierung erstellt auch `claude0`, `codex0` und `agy0`. Diese starten die separat installierten nativen CLI **ohne Datenschutzfilter oder VM**. Für geschützte Arbeit weiter `claude`, `codex` und `agy` verwenden. Die 0-Aliasse verweigern den Start innerhalb eines bestehenden geschützten Elternprozesses.
+
 ## Unterstützte Betriebssysteme
 
 | Betriebssystem | Isolierung | Teststatus |

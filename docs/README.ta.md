@@ -10,6 +10,8 @@ Arch Linux-இல் proxy/network isolation self-tests மற்றும் sy
 
 [Mac VM வழிகாட்டி](../macos_vm/README.md)
 
+PATH activation செய்தால் `claude0`, `codex0`, `agy0` ஆகியவையும் உருவாகும். தனியாக நிறுவப்பட்ட host CLI-ஐ **privacy filter அல்லது VM இல்லாமல்** இவை நேரடியாக இயக்கும். பாதுகாப்பான இயக்கத்திற்கு `claude`, `codex`, `agy` பயன்படுத்தவும். ஏற்கனவே பாதுகாக்கப்பட்ட parent process-இலிருந்து 0 aliases இயக்கப்படாது.
+
 ## ஆதரிக்கப்படும் இயக்க முறைமைகள்
 
 | OS | தனிமைப்படுத்தும் முறை | சோதனை நிலை |
