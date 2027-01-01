@@ -61,19 +61,18 @@ def resolve_executable(provider: str, base: Path) -> str:
     """Find an executable outside any AI Privacy Filter frontend.
 
     This searches PATH in order, continuing past our wrappers instead of
-    resolving the first wrapper back into the supervisor. The original
-    verified macOS Antigravity vendor executable remains preferred.
+    resolving the first wrapper back into the supervisor. The installed original CLI takes priority; the previously verified
+    macOS Antigravity vendor executable is only a fallback.
     """
     if provider not in COMMANDS:
         raise RuntimeError(f"Unknown CLI provider: {provider}")
     name = COMMANDS[provider]
     base = Path(base)
-    candidates = []
+    # Unlike shutil.which(), search ALL entries so our shim is not selected.
+    candidates = [Path(entry or ".") / name for entry in os.get_exec_path()]
+    candidates.append(Path.home() / ".local/bin" / name)
     if provider == "antigravity" and sys.platform == "darwin":
         candidates.append(base / "vendor" / "agy")
-    # Unlike shutil.which(), search ALL entries so our shim is not selected.
-    candidates.extend(Path(entry or ".") / name for entry in os.get_exec_path())
-    candidates.append(Path.home() / ".local/bin" / name)
     for candidate in candidates:
         try:
             if (candidate.is_file() and os.access(candidate, os.X_OK)

@@ -83,6 +83,10 @@ rule('www.googleapis.com','GET',r'/oauth2/v[23]/(?:userinfo|tokeninfo)')
 rule('antigravity.google','GET',r'/(?:auth-success|oauth-callback|oauth/client-metadata\.json)')
 # Reviewed vendor-owned discovery endpoints only. No MCP RPC, artifacts,
 # package downloads, arbitrary search text, or cloud session registration.
+# First-run connectivity checks observed with Claude Code 2.1.358 on WSL2.
+# Reuse bodyless, query-free GET validation; no broader auth or telemetry exception.
+catalog_rule('api.anthropic.com', r'/api/hello')
+catalog_rule('platform.claude.com', r'/v1/oauth/hello')
 org_uuid = r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
 catalog_rule('api.anthropic.com', rf'/api/oauth/organizations/{org_uuid}/plugins/list-plugins', {
     'enabled_only': r'true',
