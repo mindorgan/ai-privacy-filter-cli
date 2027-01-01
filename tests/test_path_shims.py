@@ -246,6 +246,34 @@ claude unfiltered
                 self.assertIsNone(json.loads(lines[0])["cross_provider"])
                 self.assertEqual(lines[1], "ORIGINAL:unfiltered")
 
+    def test_quiet_activation_keeps_errors_and_cross_provider_scope(self):
+        for shell in ("bash", "zsh"):
+            executable = shutil.which(shell)
+            if not executable:
+                continue
+            script = r"""
+set -e
+project=$1
+source "$project/enable-filter-path.sh" --cross-provider --quiet
+[ "$AI_PRIVACY_FILTER_CROSS_PROVIDER" = 1 ]
+for cmd in claude codex agy; do
+    [ "$(command -v "$cmd")" = "$AI_PRIVACY_FILTER_SHIM_DIR/$cmd" ]
+done
+"""
+            result = subprocess.run([executable, "-c", script, "test", str(self.project)],
+                                    env=self.env, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            self.assertEqual(result.stdout, "")
+            self.assertEqual(result.stderr, "")
+            failure = script + r"""
+claude() { :; }
+if source "$project/enable-filter-path.sh" --quiet --cross-provider; then exit 31; fi
+"""
+            result = subprocess.run([executable, "-c", failure, "test", str(self.project)],
+                                    env=self.env, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            self.assertIn("Refusing partial PATH activation", result.stderr)
+
     def test_alias_or_function_shadowing_fails_closed(self):
         for shell in ("bash", "zsh"):
             executable = shutil.which(shell)
