@@ -18,6 +18,8 @@ from contextlib import contextmanager
 SOURCE=Path(__file__).resolve().parents[1]
 LEGACY=json.loads((SOURCE/'scripts/legacy-v1.7.json').read_text())['files']
 FILES=runpy.run_path(str(SOURCE/'scripts/build-release.py'))['FILES']
+# WSL copies only its own backend; do not require macOS VM files during migration.
+if sys.platform != 'darwin': FILES=tuple(x for x in FILES if not x.startswith('macos_vm/') and x!='tests/test_macos_vm_config.py')
 
 def digest(path): return hashlib.sha256(path.read_bytes()).hexdigest()
 
