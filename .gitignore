@@ -1,0 +1,14 @@
+# Locally generated data; never publish.
+logs/
+runtime*/
+vendor/
+dist/
+proxy-state/
+__pycache__/
+.venv/
+.DS_Store
+*.pem
+*.key
+*.jsonl
+*.pyc
+*.tmp
