@@ -16,3 +16,7 @@ __pycache__/
 build/
 *.egg-info/
 .aipf-layout-backups/
+
+# VM packages/downloads and persistent private state
+macos_vm/assets/
+macos_vm/persist-assets/

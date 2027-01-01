@@ -4,11 +4,15 @@
 
 Claude Code, OpenAI Codex, Google Antigravity CLI의 HTTPS 요청을 기본 차단(default deny)하고 필요한 모델/API 경로만 허용하는 로컬 필터입니다. 데스크톱 앱과 웹은 보호 대상이 아닙니다.
 
+**v1.9 macOS 변경:** 기존 프로세스별 Seatbelt 방식은 Codex 자체 샌드박스와 중첩될 때 실패할 수 있어, 외부 네트워크 카드가 없는 Linux VM으로 교체했습니다. 필터 정책은 기존 HTTPS 프록시를 그대로 사용합니다. 4 GiB RAM, 2 vCPU, 20 GiB 희소 디스크가 필요하며 VM에 공유한 프로젝트만 접근합니다. Linux/WSL2는 기존 bubblewrap 방식을 유지합니다.
+
+[Mac VM 상세 안내](macos_vm/README.md)
+
 ## 지원 OS
 
 | OS | 격리 방식 | 검증 상태 |
 |---|---|---|
-| macOS | 프로세스별 sandbox-exec | 실제 로컬 프록시/직접 TCP·UDP 차단, 6개 동시 검사 및 중첩 합성 CLI 호출 확인 |
+| macOS (Apple Silicon) | 외부 NIC 없는 Linux VM | 기존 Seatbelt 중첩 충돌 해결; 세 CLI 인증 응답, 프로젝트 공유·로컬 SSH·프록시 차단 검증 |
 | Linux | bubblewrap 네트워크 네임스페이스 + 비공개 UNIX 소켓 릴레이 | Arch Linux에서 6개 동시 프록시·격리 자체 검사 및 중첩 호출 합성 테스트 통과; 실제 대화 검증 필요 |
 | Windows | WSL2에서 Linux용 CLI 실행 | Ubuntu WSL2 설치·격리 검사 통과; 세 CLI 대화 성공 사용자 보고 (초기 로그인 제한은 Windows 안내 참조) |
 
@@ -17,7 +21,7 @@ Windows 네이티브 실행 파일은 지원하지 않습니다. WSL2를 이용�
 ### 필요한 도구
 
 - Python 3.9+, curl, uv/uvx. 프록시는 uvx로 Python 3.12 및 mitmproxy 12.3.2를 준비합니다. 처음 실행 시 의존성 다운로드가 발생할 수 있습니다.
-- macOS: sandbox-exec (OS 제공; 제거되거나 작동하지 않으면 실행 거부).
+- macOS: Apple Silicon, Apple Virtualization SDK를 포함한 Xcode 도구, Python 3.12. [Mac VM 설치와 한계](macos_vm/README.md).
 - Linux/WSL2: 최신 bubblewrap (bwrap, `--disable-userns` 지원), unprivileged user namespaces를 허용하는 커널. 배포판 정책으로 거부되면 보호 실행도 중단합니다.
 - 사용할 공식 CLI를 **해당 운영체제에서** 설치하세요. 로그인은 보호 실행으로 먼저 시도합니다. 복사한 Mac 실행 파일, 인증 토큰이나 세션은 사용하지 않습니다. 인증/재로그인/업데이트 요청 중 일부는 보호 모드에서 거절될 수 있습니다.
 
@@ -28,7 +32,7 @@ Mac/Homebrew 환경의 예:
 ```sh
 brew install uv python@3.12
 cd /path/to/ai-privacy-filter
-./install.sh
+bash install.sh --workspace-root "$HOME/projects"
 ```
 
 Ubuntu/Debian의 예:
@@ -109,6 +113,8 @@ claude
 # 또는 일회성 실행:
 claude-filtered --privacy-cross-provider
 ```
+
+셸 시작 파일(`.zshrc`, `.bashrc` 등)에서 자동 활성화할 때 정상 안내만 생략하려면 `--quiet`를 추가하세요. 예: `source /absolute/path/to/ai-privacy-filter/enable-filter-path.sh --cross-provider --quiet`. 오류는 계속 표시되며 네트워크 정책 또는 공급자 범위는 변경하지 않습니다.
 
 인자 있는 셸 스크립트에서는 기본 모드를 명시하려면 `source enable-filter-path.sh --isolated`, 해제할 때는 `source disable-filter-path.sh --`를 사용할 수 있습니다.
 
@@ -228,7 +234,7 @@ ai-privacy-filter route remove POST https://mcp.example.org/required-endpoint
 
 쿼리는 기본 차단합니다. `--allow-query`는 정확한 메서드/경로에 제한된 길이의 임의 쿼리를 허용하므로 비밀정보가 전송될 수 있습니다. 쿼리 값은 저장하거나 기록하지 않습니다. 와일드카드, 사설망, 직접 연결, raw TCP/UDP, WebSocket 업그레이드는 허용하지 않습니다. 승인된 SSE 응답은 스트리밍할 수 있으나 전체 OAuth/기존 SSE 연결이 동작한다는 보장은 없습니다. 필요한 경로만 개별 검토 후 승인하세요. CLI 원격 제어/클라우드 제한은 유지됩니다. `~/.ai-privacy-filter-rules/routes.json`은 개인 설정이며 기본 비어 있고 배포하지 않습니다.
 
-세션마다 고정 정책 사본을 사용합니다. macOS seatbelt와 Linux 읽기 전용 마운트는 환경 변수를 지워도 보호된 하위 프로세스의 설정 디렉터리, 필터 소스, 사본 변경을 제한합니다. Linux 릴레이 런타임 폴더는 쓰기가 필요합니다. TTY 확인은 사람의 신원 인증이 아닙니다. 보호되지 않은 동일 사용자 프로세스는 파일을 수정하거나 입력을 흉내 낼 수 있으므로 악성 로컬 코드/호스트 IPC까지 막는 완전한 샌드박스가 아닙니다. 직접 `mcp list`, `route list`를 점검하세요. 승인한 도구나 경로의 데이터 내용 자체는 검증하지 않습니다.
+세션마다 고정 정책 사본을 사용합니다. macOS VM의 호스트 프록시 규칙은 게스트와 분리되고, Linux는 읽기 전용 마운트로 소스와 규칙 사본을 보호합니다. 같은 사용자 권한의 호스트 프로세스나 허용된 API에 보내는 데이터의 내용까지 보호하지는 않습니다.
 
 업데이트: 기존 v1.6 `~/.config/ai-privacy-filter/mcp.json`은 그대로 두되 불러오지 않습니다. 필요한 규칙만 다시 `mcp add`로 검토·승인하세요. 홈 바로 아래 전용 디렉터리를 사용해 중간 설정 디렉터리 변경 위험을 줄였습니다. Linux에서 쓰기 가능한 상위 디렉터리나 다른 파일 경로 별칭, 이미 존재하는 하드링크, 호스트 IPC를 이용한 우회까지 막지는 못합니다.
 

@@ -4,7 +4,7 @@ set -eu
 umask 077
 DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 case "$(uname -s)" in
-  Darwin) test -x /usr/bin/sandbox-exec || { echo 'macOS sandbox-exec required.' >&2; exit 1; };;
+  Darwin) exec /bin/bash "$DIR/macos_vm/setup.sh" "$@";;
   Linux) command -v bwrap >/dev/null || { echo 'Install bubblewrap for this Linux distribution first.' >&2; exit 1; };;
   *) echo 'Windows: run windows/install.ps1 with WSL2. Native Windows is not supported.' >&2; exit 1;;
 esac
