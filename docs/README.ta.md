@@ -4,13 +4,17 @@
 
 Claude Code, OpenAI Codex, Google Antigravity CLI ஆகியவற்றின் HTTPS கோரிக்கைகளை இயல்பாகவே மறுத்து (default deny), மாடல் மற்றும் API செயல்பாடுகளுக்குத் தேவையான பாதைகளை மட்டுமே அனுமதிக்கும் ஒரு உள்ளூர் வடிகட்டி (local filter). டெஸ்க்டாப் மற்றும் இணையச் செயலிகள் பாதுகாக்கப்படுவதில்லை.
 
-macOS மற்றும் Arch Linux ஆகிய இரண்டிலும் ஆறு ஒரேநேர proxy/network isolation self-tests மற்றும் synthetic nested CLI அழைப்புகள் வெற்றியடைந்தன. Windows Ubuntu WSL2-இல் மூன்று CLI-களில் உரையாடல் வெற்றியடைந்ததாக பயனர் தெரிவித்தார்; login வரம்புகள் கீழே உள்ளன.
+Arch Linux-இல் proxy/network isolation self-tests மற்றும் synthetic nested CLI அழைப்புகள் வெற்றியடைந்தன. Windows Ubuntu WSL2-இல் மூன்று CLI-களில் உரையாடல் வெற்றியடைந்ததாக பயனர் தெரிவித்தார்; login வரம்புகள் கீழே உள்ளன.
+
+**macOS v1.9:** முந்தைய வெளிப்புற Seatbelt sandbox, Codex-ன் உள்ளமைந்த sandbox உடன் முரண்பட்டது. இப்போது வெளிப்புற network interface இல்லாத Linux VM பயன்படுத்தப்படுகிறது; HTTPS filter மாறவில்லை. VM-க்கு 4 GiB RAM, 2 vCPU, sparse 20 GiB disk தேவை. Linux/WSL2 தொடர்ந்து bubblewrap பயன்படுத்துகின்றன.
+
+[Mac VM வழிகாட்டி](../macos_vm/README.md)
 
 ## ஆதரிக்கப்படும் இயக்க முறைமைகள்
 
 | OS | தனிமைப்படுத்தும் முறை | சோதனை நிலை |
 |---|---|---|
-| macOS | ஒவ்வொரு process-க்கும் sandbox-exec | உள்ளூர் proxy, நேரடி TCP/UDP இணைப்புத் தடை, மூன்று CLI-களையும் (version) இயக்குதல் ஆகியவை சரிபார்க்கப்பட்டன |
+| macOS (Apple Silicon) | வெளிப்புற network interface இல்லாத Linux VM | Seatbelt sandbox முரண்பாடு தீர்க்கப்பட்டது; மூன்று CLI பதில்கள், project sharing, loopback SSH மற்றும் proxy blocking சரிபார்க்கப்பட்டன |
 | Linux | bubblewrap network namespace + தனிப்பட்ட UNIX socket relay | Arch Linux-இல் மூன்று வழங்குநர்களுக்குமான proxy மற்றும் network isolation சுயசோதனைகள் வெற்றியடைந்தன; உண்மையான மாடல் உரையாடல் இன்னும் உறுதிப்படுத்தப்படவில்லை. நிறுவன நிர்வாக அமைப்புகளுக்கான கோரிக்கைகளையும் அனுமதிக்கும் வகையில் திருத்தப்பட்டுள்ளது |
 | Windows | WSL2-இல் Linux CLI இயக்குதல் | Ubuntu WSL2 நிறுவல் மற்றும் isolation சோதனை வெற்றி; மூன்று CLI-களிலும் உரையாடல் வெற்றியென பயனர் தெரிவித்தார் (முதல் login வரம்புகள் Windows வழிகாட்டியில்) |
 
@@ -19,7 +23,7 @@ Windows-க்கான native executable-கள் ஆதரிக்கப்�
 ### தேவையான கருவிகள்
 
 - Python 3.9+, curl, uv/uvx. Proxy-க்குத் தேவையான Python 3.12 மற்றும் mitmproxy 12.3.2 ஆகியவற்றை uvx அமைக்கும். முதல் முறை இயக்கும்போது தேவையான software dependencies பதிவிறக்கப்படலாம்.
-- macOS: sandbox-exec (OS வழங்கும் கருவி; இது இல்லாவிட்டாலோ வேலை செய்யாவிட்டாலோ இயக்கம் மறுக்கப்படும்).
+- macOS: Apple Silicon, Virtualization SDK கொண்ட Xcode tools, Python 3.12. [Mac VM வழிகாட்டி](../macos_vm/README.md).
 - Linux/WSL2: சமீபத்திய bubblewrap (bwrap; `--disable-userns` ஆதரவு தேவை), சிறப்பு நிர்வாக அனுமதி இல்லாத பயனர்களுக்கான user namespaces-ஐ அனுமதிக்கும் kernel. Linux distribution-ன் கொள்கை இதை மறுத்தால் பாதுகாப்புடன் CLI இயக்கப்படாது.
 - பயன்படுத்தவிருக்கும் அதிகாரப்பூர்வ CLI-ஐ **அந்தந்த இயக்க முறைமையிலேயே** நிறுவவும்; முதலில் பாதுகாப்புடன் உள்நுழைய முயலவும். Mac-லிருந்து நகலெடுத்த executable, authentication token அல்லது session-ஐ பயன்படுத்த வேண்டாம். பாதுகாப்பு முறையில் உள்நுழைவு, மீண்டும் உள்நுழைவு அல்லது update சம்பந்தப்பட்ட சில கோரிக்கைகள் மறுக்கப்படலாம்.
 
@@ -32,7 +36,7 @@ Mac/Homebrew சூழலுக்கான உதாரணம்:
 ```sh
 brew install uv python@3.12
 cd /path/to/ai-privacy-filter
-./install.sh
+bash install.sh --workspace-root "$HOME/projects"
 ```
 
 Ubuntu/Debian சூழலுக்கான உதாரணம் (uv நிறுவலுக்கு அதிகாரப்பூர்வ வழிகாட்டியைப் பின்பற்றவும்):
@@ -118,6 +122,8 @@ claude
 # அல்லது ஒருமுறை மட்டும்:
 claude-filtered --privacy-cross-provider
 ```
+
+Shell தொடக்கக் கோப்புகளில் (`.zshrc`, `.bashrc` போன்றவை) வெற்றிகரமான செயல்படுத்தல் செய்திகளை மட்டும் மறைக்க `--quiet` சேர்க்கலாம். உதாரணம்: `source /absolute/path/to/ai-privacy-filter/enable-filter-path.sh --cross-provider --quiet`. பிழைகள் தொடர்ந்து காட்டப்படும்; network policy அல்லது provider scope மாறாது.
 
 ஏற்கெனவே positional arguments உள்ள script-இல் இயல்பான முறைக்கு `--isolated` என்பதையும், செயலிழக்கச் செய்யும் script-க்கு `--` என்பதையும் கொடுக்கலாம்.
 
@@ -223,7 +229,7 @@ ai-privacy-filter route remove POST https://mcp.example.org/required-endpoint
 
 Query இயல்பாகத் தடுக்கப்படும். `--allow-query` அந்த முறை/பாதையில் எந்த வரையறுக்கப்பட்ட query-யையும் அனுமதிக்கும்; ரகசியங்கள் அனுப்பப்படலாம். மதிப்புகள் சேமிக்கப்படவோ பதிவு செய்யப்படவோ இல்லை. Wildcard, தனியார் வலை, நேரடி இணைப்பு, raw TCP/UDP, WebSocket upgrade இல்லை. அனுமதிக்கப்பட்ட SSE பதில் stream ஆகலாம்; OAuth மற்றும் பழைய SSE முழுமையாக இயங்கும் உத்தரவாதம் இல்லை. தேவைப்படும் பாதையை மட்டும் தனியாக அனுமதிக்கவும். CLI remote/cloud கட்டுப்பாடுகள் மாறாது. தனிப்பட்ட `~/.ai-privacy-filter-rules/routes.json` முதலில் காலி; வெளியிடப்படாது.
 
-ஒவ்வொரு அமர்வும் நிலையான விதி நகலைப் பயன்படுத்தும். macOS Seatbelt, Linux read-only mounts சூழல் மாறிகளை நீக்கினாலும் அமைப்பு, filter source மற்றும் விதி நகலைப் பாதுகாக்கும்; Linux relay runtime கோப்பகங்கள் எழுதக்கூடியவை. TTY மனித அடையாளச் சான்றல்ல. அதே பயனரின் பாதுகாக்கப்படாத செயலி கோப்பை மாற்றவோ உள்ளீட்டை உருவகப்படுத்தவோ முடியும்; இது முழுமையான hostile-code sandbox அல்ல. `mcp list`, `route list` நீங்களே சரிபார்க்கவும். அனுமதிக்கப்பட்ட தரவு உள்ளடக்கம் சரிபார்க்கப்படாது.
+ஒவ்வொரு அமர்வும் நிலையான விதி நகலைப் பயன்படுத்தும். macOS VM-இல் host proxy விதிகள் guest-இலிருந்து தனியாக உள்ளன; Linux read-only mounts அமைப்புகளையும் விதி நகலையும் பாதுகாக்கின்றன. The approved API payload is not inspected for sensitive content; same-user host processes are outside the protection boundary.
 
 v1.6 `~/.config/ai-privacy-filter/mcp.json` கோப்பு பாதுகாக்கப்படும், ஆனால் புதிய விதியாக ஏற்றப்படாது. தேவைப்பட்ட விதிகளை `mcp add` மூலம் மீண்டும் அனுமதிக்கவும். எழுதக்கூடிய parent கோப்பகம், மாற்றுப் பாதை, பழைய hardlink அல்லது host IPC ஆகியவை Linux பாதுகாப்பைத் தளர்த்தலாம்.
 

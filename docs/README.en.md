@@ -4,11 +4,15 @@
 
 A local HTTPS filter for Claude Code, OpenAI Codex, and Google Antigravity CLI. It denies requests by default and allows only the model and API routes needed for operation. Desktop and web apps are outside the protection scope.
 
+**v1.9 on macOS:** The previous outer Seatbelt can conflict with Codex’s own sandbox, so it is replaced by a NIC-less Linux VM with the same HTTPS policy proxy. The VM allocates 4 GiB RAM, 2 vCPUs and a sparse 20 GiB disk. Share only intended projects; Linux and WSL2 retain bubblewrap.
+
+[Mac VM guide](../macos_vm/README.md)
+
 ## Supported operating systems
 
 | OS | Isolation mechanism | Verification status |
 |---|---|---|
-| macOS | Per-process `sandbox-exec` | Local proxy and direct TCP/UDP blocking tests passed; six concurrent self-checks and synthetic nested CLI launches passed |
+| macOS (Apple Silicon) | NIC-less Linux VM | Replaces nested Seatbelt conflict; authenticated responses from all three CLIs, project sharing, loopback SSH and proxy denial verified |
 | Linux | bubblewrap network namespace and private UNIX socket relay | Six concurrent proxy/isolation self-tests and synthetic nested calls passed on Arch Linux; live model conversations have not yet been verified |
 | Windows | Linux CLIs running inside WSL2 | Ubuntu WSL2 install and isolation checks passed; user reported successful chats with all three CLIs (see initial sign-in limitations) |
 
@@ -17,7 +21,7 @@ Native Windows executables are not supported. See the [Windows installation guid
 ### Prerequisites
 
 - Python 3.9+, curl, uv/uvx. The proxy uses uvx to prepare Python 3.12 and mitmproxy 12.3.2. Dependencies may be downloaded on first launch.
-- macOS: `sandbox-exec` (provided by the OS; launch is refused if it is removed or does not work).
+- macOS: Apple Silicon, Xcode tools with the Virtualization SDK, Python 3.12. [Mac VM guide and limitations](../macos_vm/README.md).
 - Linux/WSL2: a recent version of bubblewrap (`bwrap`, with `--disable-userns` support) and a kernel that allows unprivileged user namespaces. Protected launch is also refused if the distribution's policy prevents this.
 - Install the official CLI you want to use **on the target operating system** before using the filter; try signing in under protection first. Do not use Mac executables, authentication tokens, or sessions copied from another machine. Some authentication, sign-in, or update requests may be blocked in protected mode.
 
@@ -28,7 +32,7 @@ Example for macOS with Homebrew:
 ```sh
 brew install uv python@3.12
 cd /path/to/ai-privacy-filter
-./install.sh
+bash install.sh --workspace-root "$HOME/projects"
 ```
 
 Example for Ubuntu/Debian:
@@ -115,6 +119,8 @@ claude
 # Or for a single launch:
 claude-filtered --privacy-cross-provider
 ```
+
+For shell startup files (`.zshrc`, `.bashrc`, etc.), add `--quiet` to suppress successful activation notices only, e.g. `source /absolute/path/to/ai-privacy-filter/enable-filter-path.sh --cross-provider --quiet`. Errors still appear; this option does not change the network policy or provider scope.
 
 In scripts that already have positional arguments, explicitly source with `--isolated` to select the default mode, or source the disable script with `--` to disable.
 
@@ -226,7 +232,7 @@ ai-privacy-filter route remove POST https://mcp.example.org/required-endpoint
 
 Queries are denied by default. `--allow-query` explicitly permits any bounded query on that exact method/path, potentially carrying secrets. Query values are not stored or logged. No wildcard, private network, direct connection, raw TCP/UDP or WebSocket upgrade. Approved SSE responses can stream; full OAuth/legacy SSE workflows are not guaranteed. Approve each required route separately after review. CLI remote/cloud restrictions are unchanged. `~/.ai-privacy-filter-rules/routes.json` is private, defaults empty, and is never distributed.
 
-Each session uses a fixed snapshot. macOS seatbelt and Linux read-only mounts protect the rule directory, filter source and snapshot from protected descendants even if scope variables are removed. Linux relay runtime directories remain writable. TTY confirmation is not human authentication: unprotected same-user processes can modify files or simulate input; this is not a complete sandbox against malicious local code or host IPC. Review `mcp list` and `route list` yourself. The filter does not validate the arbitrary content of an approved tool or route.
+Each session uses a fixed snapshot. The macOS VM separates host proxy rules from the guest; Linux read-only mounts protect configuration and rule snapshots. The approved API payload is not inspected for sensitive content; same-user host processes are outside the protection boundary.
 
 Upgrade note: previous v1.6 `~/.config/ai-privacy-filter/mcp.json` is left intact but not loaded. Review and re-approve any desired rules via `mcp add`; the direct-home directory avoids a writable intermediate config parent. On Linux a writable ancestor or alternate filesystem alias, pre-existing hardlink, or host IPC can weaken protections; do not treat the guard as a hostile-code sandbox.
 

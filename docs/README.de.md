@@ -4,11 +4,15 @@
 
 Ein lokaler Netzwerkfilter für Claude Code, OpenAI Codex und Google Antigravity (CLI). HTTPS-Anfragen werden standardmäßig blockiert (Default Deny); nur die benötigten Modell- und API-Endpunkte sind erlaubt. Desktop- und Web-Anwendungen sind nicht geschützt.
 
+**v1.9 unter macOS:** Die äußere Seatbelt-Sandbox konnte mit der internen Codex-Sandbox kollidieren. Sie wurde durch eine Linux-VM ohne externe Netzwerkschnittstelle ersetzt; der HTTPS-Filter bleibt gleich. Die VM nutzt 4 GiB RAM, 2 vCPUs und ein dünn provisioniertes 20-GiB-Laufwerk. Linux/WSL2 verwenden weiterhin bubblewrap.
+
+[Mac-VM-Anleitung](../macos_vm/README.md)
+
 ## Unterstützte Betriebssysteme
 
 | Betriebssystem | Isolierung | Teststatus |
 |---|---|---|
-| macOS | Prozessbezogene Isolierung mit sandbox-exec | Lokaler Proxy und direkte TCP-/UDP-Blockierung geprüft; sechs parallele Selbsttests und synthetische verschachtelte Aufrufe bestanden |
+| macOS (Apple Silicon) | Linux-VM ohne externe Netzwerkschnittstelle | Seatbelt-Konflikt behoben; Modellantworten aller drei CLIs, Freigaben, lokales SSH und Proxy-Blockierung geprüft |
 | Linux | bubblewrap-Netzwerk-Namensraum + privater UNIX-Socket-Relay | Unter Arch Linux haben sechs parallele Netzwerk-Selbsttests und synthetische verschachtelte Aufrufe bestanden. Eine tatsächliche Modellunterhaltung ist noch nicht bestätigt. |
 | Windows | Linux-CLI unter WSL2 | Ubuntu-WSL2-Installation und Isolationsprüfung bestanden; Nutzer meldet erfolgreiche Gespräche mit allen drei CLI (Anmeldegrenzen siehe Windows-Anleitung) |
 
@@ -17,7 +21,7 @@ Native Windows-Programme werden nicht unterstützt. Die Anleitung zur Nutzung mi
 ### Voraussetzungen
 
 - Python 3.9+, curl, uv/uvx. Der Proxy stellt über uvx Python 3.12 und mitmproxy 12.3.2 bereit. Beim ersten Start werden gegebenenfalls Abhängigkeiten heruntergeladen.
-- macOS: sandbox-exec (vom Betriebssystem bereitgestellt; ist es nicht verfügbar oder funktionsfähig, wird der Start verweigert).
+- macOS: Apple Silicon, Xcode-Werkzeuge mit Virtualization SDK, Python 3.12. [Mac-VM-Anleitung und Grenzen](../macos_vm/README.md).
 - Linux/WSL2: aktuelles bubblewrap (bwrap, mit Unterstützung für `--disable-userns`) und ein Kernel, der unprivilegierte User-Namespaces zulässt. Verhindert die Richtlinie der Linux-Distribution dies, wird auch der geschützte Start abgebrochen.
 - Die offizielle CLI des gewünschten Anbieters **für das jeweilige Betriebssystem** installieren; die Anmeldung zuerst geschützt versuchen. Aus macOS kopierte Programme, Anmeldetoken oder Sitzungen werden nicht verwendet. Einzelne Anmelde-, erneute Anmelde- oder Update-Anfragen können im geschützten Modus abgewiesen werden.
 
@@ -28,7 +32,7 @@ Beispiel für macOS mit Homebrew:
 ```sh
 brew install uv python@3.12
 cd /path/to/ai-privacy-filter
-./install.sh
+bash install.sh --workspace-root "$HOME/projects"
 ```
 
 Beispiel für Ubuntu/Debian:
@@ -119,6 +123,8 @@ claude
 # Oder für einen einmaligen Start:
 claude-filtered --privacy-cross-provider
 ```
+
+In Startdateien der Shell (`.zshrc`, `.bashrc` usw.) unterdrückt `--quiet` nur Meldungen bei erfolgreicher Aktivierung, z. B. `source /absolute/path/to/ai-privacy-filter/enable-filter-path.sh --cross-provider --quiet`. Fehler bleiben sichtbar; Netzwerkregeln und Anbietergrenzen bleiben unverändert.
 
 In Skripten mit Positionsargumenten kann der Standardmodus ausdrücklich mit `--isolated` aktiviert oder das Deaktivierungsskript mit `--` aufgerufen werden.
 
@@ -229,7 +235,7 @@ ai-privacy-filter route remove POST https://mcp.example.org/required-endpoint
 
 Query-Parameter sind standardmäßig gesperrt; `--allow-query` erlaubt beliebige begrenzte Werte für genau diese Methode und diesen Pfad, auch Geheimnisse. Werte werden nicht gespeichert oder protokolliert. Keine Wildcards, privaten Netze, direkten Verbindungen, raw TCP/UDP oder WebSocket-Upgrades. Genehmigte SSE-Antworten können streamen, vollständige OAuth-/alte SSE-Abläufe sind nicht garantiert. Nur benötigte Pfade einzeln prüfen. CLI-Remote-/Cloud-Beschränkungen bleiben unverändert. `~/.ai-privacy-filter-rules/routes.json` ist privat, zunächst leer und wird nicht verteilt.
 
-Jede Sitzung nutzt eine feste Kopie. macOS Seatbelt und schreibgeschützte Linux-Mounts schützen Konfiguration, Filterquellen und Kopie vor geschützten Unterprozessen auch ohne Umgebungsmarker; Relay-Laufzeitordner bleiben beschreibbar. Ein TTY ist keine menschliche Authentifizierung: ungeschützte Prozesse desselben Benutzers können Dateien ändern oder Eingaben simulieren. Keine vollständige Sandbox gegen feindlichen lokalen Code oder Host-IPC. `mcp list` und `route list` selbst prüfen. Inhalt genehmigter Anfragen wird nicht validiert.
+Jede Sitzung nutzt eine feste Kopie. Die macOS-VM trennt Host-Proxyregeln vom Gast; unter Linux schützen schreibgeschützte Mounts die Konfiguration. The approved API payload is not inspected for sensitive content; same-user host processes are outside the protection boundary.
 
 Upgrade: Die v1.6-Datei `~/.config/ai-privacy-filter/mcp.json` bleibt erhalten, wird aber nicht geladen. Gewünschte Regeln manuell mit `mcp add` erneut genehmigen. Das eigene Verzeichnis liegt direkt im Home. Beschreibbare übergeordnete Verzeichnisse, alternative Dateipfade, bestehende Hardlinks oder Host-IPC können Linux-Schutzmechanismen schwächen.
 
