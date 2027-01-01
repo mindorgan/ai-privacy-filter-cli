@@ -43,6 +43,10 @@ def _our_wrapper(path: Path, base: Path) -> bool:
     """Recognize our generated shims, direct wrappers, and aliases to them."""
     try:
         real = path.resolve(strict=True)
+        if (real.name in {"vm-cli.py","native-cli.py"} or
+                any(x in {"macos_vm","LinuxVMLab"} for x in real.parts) or
+                ("shims" in real.parts and any(x.startswith("ai-privacy-filter") for x in real.parts))):
+            return True
         if _is_shim_directory(str(path.parent)) or _is_shim_directory(str(real.parent)):
             return True
         if real.parent in (base.resolve(),base.resolve()/"scripts") and real.name in WRAPPER_NAMES:
@@ -136,6 +140,19 @@ def prepare(base: Path) -> Path:
                 if (not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid()
                         or stat.S_IMODE(st.st_mode) != 0o700 or path.read_bytes() != payload):
                     raise RuntimeError(f"Conflicting shim file; left untouched: {path}")
+        # A deliberately distinct command is available only when PATH
+        # frontends are enabled. Preserve the ordinary protected commands.
+        for provider, name in COMMANDS.items():
+            for alias in ((name+"0","antigravity0") if provider=="antigravity" else (name+"0",)):
+                path=target/alias
+                payload=("#!/bin/sh\n"+MARKER.decode()
+                         +f"exec {shlex.quote(sys.executable)} {shlex.quote(str(launcher))} "
+                         +f"native {provider} \"$@\"\n").encode()
+                contents[path]=payload
+                if path.exists() or path.is_symlink():
+                    st=path.lstat()
+                    if not stat.S_ISREG(st.st_mode) or st.st_uid!=os.getuid() or stat.S_IMODE(st.st_mode)!=0o700 or path.read_bytes()!=payload:
+                        raise RuntimeError(f"Conflicting shim file; left untouched: {path}")
         for path, payload in contents.items():
             if path.exists():
                 continue

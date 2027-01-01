@@ -822,12 +822,20 @@ def main(argv=None):
     os.umask(0o077)
     args=list(sys.argv[1:] if argv is None else argv)
     if not args or args[0] in ("-h","--help"):
-        print("Usage: ai-privacy-filter run PROVIDER [--privacy-cross-provider] [CLI args...] | check PROVIDER | status [PROVIDER|all] | stop [PROVIDER|all] [SESSION_ID] | logs PROVIDER [--summary|--follow] | mcp {list,add,remove,test} | route {list,add,remove,test}")
+        print("Usage: ai-privacy-filter run PROVIDER [--privacy-cross-provider] [CLI args...] | check PROVIDER | status [PROVIDER|all] | stop [PROVIDER|all] [SESSION_ID] | logs PROVIDER [--summary|--follow] | native PROVIDER [CLI args...] | mcp {list,add,remove,test} | route {list,add,remove,test}")
         print("Providers: "+", ".join(PROVIDERS)); return 0 if args else 2
     action=args.pop(0)
     try:
         if PACKAGE.parent.name!="src" or not (PACKAGE.parents[1]/"pyproject.toml").is_file():
             raise FilterError("Run the launcher from the source checkout using scripts/filter_cli.py or install.sh, not a detached wheel.")
+        if action=="native":
+            if os.environ.get(PARENT_SCOPE_ENV):
+                raise FilterError("Native launch is not allowed from an existing protected parent scope.")
+            provider=args.pop(0) if args else ""
+            from ai_privacy_filter.path_shims import resolve_executable
+            executable=resolve_executable(provider,BASE)
+            print(f"{provider}0: native CLI (AI Privacy Filter not applied).",file=sys.stderr,flush=True)
+            return subprocess.call([executable,*args])
         if action=="mcp":
             from ai_privacy_filter.external_mcp import cli
             return cli(args)
