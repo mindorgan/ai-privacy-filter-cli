@@ -39,6 +39,14 @@ class ShimTests(unittest.TestCase):
             p.write_text("#!/bin/sh\nprintf 'ORIGINAL:%s\\n' \"$1\"\n")
             p.chmod(0o700)
 
+    def test_zero_alias_dispatches_only_explicit_native_action(self):
+        with patch.dict(os.environ,self.env,clear=True):
+            path=shim.prepare(self.project)
+            for alias,provider in (("claude0","claude"),("codex0","codex"),("agy0","antigravity"),("antigravity0","antigravity")):
+                result=subprocess.check_output([str(path/alias),"--version"],env=self.env,text=True)
+                self.assertEqual(json.loads(result)["args"],["native",provider,"--version"])
+            self.assertIn(b"run claude", (path/"claude").read_bytes())
+
     def test_provider_resolution_skips_own_shims_and_old_wrappers(self):
         with patch.dict(os.environ, self.env, clear=True):
             path = shim.prepare(self.project)
