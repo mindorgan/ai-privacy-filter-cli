@@ -43,9 +43,34 @@ wsl -d Ubuntu
 
 If a full WSL restart is necessary, save all your work first and then use `wsl --shutdown`. The installer neither changes these settings nor forcibly terminates WSL.
 
+Even after updating the configuration and restarting, you may see `Windows interop is still active`. Inspect the live state from Ubuntu; every `WSLInterop*` entry must be disabled. You can use [Microsoft's session-level disable procedure](https://learn.microsoft.com/en-us/windows/wsl/filesystems#disable-interop). This affects WSL workloads in the distribution; recheck after restarting. Never bypass or remove the guard.
+
+```bash
+for f in /proc/sys/fs/binfmt_misc/WSLInterop*; do
+  [ -f "$f" ] || continue
+  printf '%s: ' "$f"; head -n 1 "$f"
+done
+sudo sh -c 'for f in /proc/sys/fs/binfmt_misc/WSLInterop*; do [ -f "$f" ] || continue; echo 0 > "$f" || exit 1; done'
+```
+
 ## 3. Installation
 
-Within the Linux distribution, you need Python 3.9 or later, bubblewrap, uv, and the **Linux version** of whichever CLI you want to use (Claude Code, Codex, or Antigravity). Install uv using the [official installation instructions](https://docs.astral.sh/uv/getting-started/installation/). Follow each AI provider's official documentation to install and sign in to its Linux CLI. Windows executables cannot be used in their place.
+Within the Linux distribution, you need Python 3.9 or later, bubblewrap, uv, and the **Linux version** of whichever CLI you want to use (Claude Code, Codex, or Antigravity). Install uv using the [official installation instructions](https://docs.astral.sh/uv/getting-started/installation/). Follow each AI provider's official documentation to install its Linux CLI. See section 5 for signing in. Windows executables cannot be used in their place.
+
+In Ubuntu, install the official Linux CLIs you need. Windows-installed uv and CLIs do not count inside WSL.
+
+```bash
+sudo apt-get update
+sudo apt-get install -y curl ca-certificates
+curl -LsSf https://astral.sh/uv/install.sh | sh
+# Install only the desired CLI(s):
+curl -fsSL https://claude.ai/install.sh | bash
+curl -fsSL https://chatgpt.com/codex/install.sh | sh
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+[uv](https://docs.astral.sh/uv/getting-started/installation/) · [Claude](https://code.claude.com/docs/en/setup) · [Codex](https://github.com/openai/codex#quickstart) · [Antigravity](https://antigravity.google/docs/getting-started/?tab=cli)
 
 Extract the filter project onto a regular local Windows drive. In PowerShell, navigate to the project folder and run:
 
@@ -82,7 +107,7 @@ Pass CLI arguments as explicit arrays:
 .\windows\run.ps1 -Distro Ubuntu -Provider codex -ArgumentList @('resume','--last')
 ```
 
-`-WorkingDirectory` takes a Linux path and defaults to the WSL user's home directory. The runner does not automatically switch to the current Windows folder. Keep projects in the WSL Linux home directory when possible. You can also run `claude-filtered`, `codex-filtered`, or `antigravity-filtered` directly from a Linux terminal.
+`-WorkingDirectory` takes a Linux path and defaults to the WSL user's home directory. The runner does not automatically switch to the current Windows folder. Keep projects in the WSL Linux home directory when possible. You can also run `claude-filtered`, `codex-filtered`, or `agy-filtered` directly from a Linux terminal. The previous `antigravity-filtered` command remains a compatibility alias.
 
 Multiple protected sessions of the same or different providers can run simultaneously. Each session uses its own ephemeral localhost proxy port, temporary certificate, and policy snapshot. Resource consumption increases with the number of sessions. This does not protect native Windows applications.
 
@@ -109,9 +134,48 @@ Stop commands terminate all matching protected CLI sessions, or only the specifi
 
 For nested calls to another provider from the WSL Linux shell, explicitly use `source ~/.local/share/ai-privacy-filter/enable-filter-path.sh --cross-provider`. For a single PowerShell launch, pass `-Action run -Provider claude -ArgumentList @('--privacy-cross-provider')`. This option combines the three ordinary API allowlists, broadening the provider boundary while keeping analytics and unlisted routes blocked.
 
+## 5. First sign-in and troubleshooting
+
+Try signing in under protection first. If the browser does not open automatically, open the displayed authentication URL manually in the Windows browser; never share the code.
+
+- **Claude:** the two first-run connectivity requests observed, `GET https://api.anthropic.com/api/hello` and `GET https://platform.claude.com/v1/oauth/hello`, are allowed by default from v1.8.1, exact path, GET only, no body or query. If you previously added manual exceptions, remove them in a regular Ubuntu terminal using the commands below, typing `APPROVE` for each, and restart sessions.
+- **Codex:** the first protected Device Code request was blocked; even after manual approval of both auth routes, the CLI did not finish after browser success. The cause is unverified. Check Device Code availability in ChatGPT security settings or organization policy. The login-only command below in a normal Ubuntu shell worked in the trial, but that login traffic is unprotected. Do not chat without the filter. The two Device Code POST routes remain denied by default.
+- **Antigravity:** check `agy login --help`, then use `agy-filtered login --no-browser` and start a conversation with `agy-filtered` after authentication. The user reported this worked.
+
+Remove old manual Claude exceptions only if present:
+
+```bash
+ai-privacy-filter route remove GET https://api.anthropic.com/api/hello
+ai-privacy-filter route remove GET https://platform.claude.com/v1/oauth/hello
+```
+
+Manual login only if Codex initial sign-in fails (unprotected step):
+
+```bash
+# Ensure this shell is not using the filter PATH shims:
+source ~/.local/share/ai-privacy-filter/disable-filter-path.sh
+codex login --device-auth
+codex-filtered
+```
+
+If you added Codex Device Code overrides during earlier testing, remove them when no longer needed. Restart all affected sessions.
+
+```bash
+ai-privacy-filter route remove POST https://auth.openai.com/api/accounts/deviceauth/usercode
+ai-privacy-filter route remove POST https://auth.openai.com/api/accounts/deviceauth/token
+```
+
+For 403 or other errors, inspect the relevant blocked-request log. Do not blindly approve unknown paths or turn off the whole filter.
+
+```powershell
+.\windows\run.ps1 -Distro Ubuntu -Action logs -Provider codex
+```
+
+2027-01-01 real Ubuntu WSL2 trial: installation and isolation self-tests passed; Claude Code 2.1.358 reported usable after connectivity exceptions; Codex protected chat reported successful after ordinary login; Antigravity reported working. Persistence after a full WSL restart, protected initial Codex sign-in, and a real Windows retest of this update are unverified. Self-test logs contain synthetic requests, not evidence of actual analytics traffic.
+
 ## Limitations
 
 - Native Windows CLIs and desktop applications are outside the filter's protection.
 - bubblewrap may not work depending on the WSL2 kernel, distribution, and user namespace support. Do not attempt an unprotected launch if isolation fails.
 - The filter aims to block HTTP(S) routes outside the allowlist and direct connections. It does not remove or block information included within normal model requests, provider-side retention, or organizational audit logs.
-- WSL2 installation and launch still need verification on a real Windows system. The Windows PowerShell scripts and WSL2 execution path cannot be tested end to end on macOS.
+- One real Ubuntu WSL2 trial passed as described above; other Windows/WSL configurations are not guaranteed.

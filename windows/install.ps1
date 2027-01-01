@@ -45,9 +45,18 @@ conf.read('/etc/wsl.conf')
 if (conf.getboolean('interop', 'enabled', fallback=True) or
         conf.getboolean('interop', 'appendWindowsPath', fallback=True)):
     sys.exit('Disable Windows interop in /etc/wsl.conf and restart WSL; see windows/README.md.')
-registration = Path('/proc/sys/fs/binfmt_misc/WSLInterop')
-if registration.exists() and registration.read_text().splitlines()[0].strip() == 'enabled':
-    sys.exit('Windows interop is still active. Close sessions, restart WSL and retry.')
+# Match the runtime guard: systemd-based WSL can also register WSLInterop-late.
+interop_error = 'Windows interop is still active or unverifiable. See windows/README.md; do not bypass the check.'
+def validate_live_interop(registry, interop_socket):
+    try:
+        if interop_socket and Path(interop_socket).is_socket():
+            sys.exit(interop_error)
+        for registration in registry.glob('WSLInterop*'):
+            if registration.read_text().splitlines()[0].strip().lower() != 'disabled':
+                sys.exit(interop_error)
+    except (OSError, IndexError):
+        sys.exit(interop_error)
+validate_live_interop(Path('/proc/sys/fs/binfmt_misc'), os.environ.get('WSL_INTEROP'))
 data = json.loads(base64.b64decode(sys.argv[1]))
 try:
     source = Path(subprocess.check_output(['wslpath', '-a', data['source']], text=True).strip())

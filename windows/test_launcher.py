@@ -26,6 +26,27 @@ class LauncherTests(unittest.TestCase):
         for filename in ("install.ps1", "run.ps1"):
             compile(python_body(filename), filename, "exec")
 
+    def test_live_interop_rejects_late_registration(self):
+        tree = ast.parse(python_body("install.ps1"))
+        body = [node for node in tree.body if
+                isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "interop_error"
+                or isinstance(node, ast.FunctionDef) and node.name == "validate_live_interop"]
+        scope = {"Path": Path, "sys": sys}
+        exec(compile(ast.Module(body=body, type_ignores=[]), "install.ps1", "exec"), scope)
+        with tempfile.TemporaryDirectory() as tmp:
+            registry = Path(tmp)
+            (registry/"WSLInterop").write_text("disabled\ninterpreter /init\n")
+            scope["validate_live_interop"](registry, None)
+            late = registry/"WSLInterop-late"
+            late.write_text("enabled\ninterpreter /init\n")
+            with self.assertRaises(SystemExit):
+                scope["validate_live_interop"](registry, None)
+            late.write_text("disabled\n")
+            scope["validate_live_interop"](registry, None)
+            late.write_text("")
+            with self.assertRaises(SystemExit):
+                scope["validate_live_interop"](registry, None)
+
     def test_source_whitelist_excludes_private_data(self):
         tree = ast.parse(python_body("install.ps1"))
         whitelist = {}

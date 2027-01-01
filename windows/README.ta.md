@@ -1,4 +1,4 @@
-# Windows-இல் நிறுவுவதும் இயக்குவதும் (WSL2) — v1.3
+# Windows-இல் நிறுவுவதும் இயக்குவதும் (WSL2)
 
 [한국어](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [தமிழ்](README.ta.md) · [முதன்மை வழிகாட்டி](../docs/README.ta.md)
 
@@ -43,9 +43,34 @@ wsl -d Ubuntu
 
 WSL முழுவதையும் மறுதொடக்கம் செய்ய வேண்டியிருந்தால், எல்லா வேலைகளையும் முதலில் சேமித்த பின் `wsl --shutdown` கட்டளையைப் பயன்படுத்தவும். Install script இந்த அமைப்புகளைத் தானாக எழுதாது; WSL-ஐ வலுக்கட்டாயமாக நிறுத்தவும் செய்யாது.
 
+அமைப்பை மாற்றி restart செய்த பிறகும் `Windows interop is still active` என்ற பிழை வந்தால் Ubuntu-வில் உண்மையான நிலையைச் சரிபார்க்கவும். அனைத்து `WSLInterop*` பதிவுகளும் முடக்கப்பட்டிருக்க வேண்டும். [Microsoft-ன் session-level முறை](https://learn.microsoft.com/en-us/windows/wsl/filesystems#disable-interop) பயன்படுத்தலாம். இது WSL பணிகளைப் பாதிக்கும்; restart செய்ததும் மீண்டும் சரிபார்க்கவும். பாதுகாப்புச் சோதனையைத் தவிர்க்க வேண்டாம்.
+
+```bash
+for f in /proc/sys/fs/binfmt_misc/WSLInterop*; do
+  [ -f "$f" ] || continue
+  printf '%s: ' "$f"; head -n 1 "$f"
+done
+sudo sh -c 'for f in /proc/sys/fs/binfmt_misc/WSLInterop*; do [ -f "$f" ] || continue; echo 0 > "$f" || exit 1; done'
+```
+
 ## 3. நிறுவல்
 
 Linux distribution-க்குள் Python 3.9 அல்லது அதற்கு மேற்பட்ட version, bubblewrap, uv மற்றும் பயன்படுத்தவிருக்கும் Claude Code/Codex/Antigravity-ன் **Linux CLI** தேவை. uv-ஐ அதன் [அதிகாரப்பூர்வ நிறுவல் முறையின்படி](https://docs.astral.sh/uv/getting-started/installation/) நிறுவவும். AI வழங்குநர்களின் அதிகாரப்பூர்வ வழிகாட்டிகளைப் பின்பற்றி அந்தந்த Linux CLI-ஐ நிறுவி login செய்யவும். மாற்றாக Windows executable-ஐ பயன்படுத்த முடியாது.
+
+Ubuntu-வில் தேவையான அதிகாரப்பூர்வ Linux CLI-களை மட்டும் நிறுவவும். Windows-இல் நிறுவிய uv மற்றும் CLI-களை WSL-இல் பதிலாகப் பயன்படுத்த முடியாது.
+
+```bash
+sudo apt-get update
+sudo apt-get install -y curl ca-certificates
+curl -LsSf https://astral.sh/uv/install.sh | sh
+# Install only the desired CLI(s):
+curl -fsSL https://claude.ai/install.sh | bash
+curl -fsSL https://chatgpt.com/codex/install.sh | sh
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+[uv](https://docs.astral.sh/uv/getting-started/installation/) · [Claude](https://code.claude.com/docs/en/setup) · [Codex](https://github.com/openai/codex#quickstart) · [Antigravity](https://antigravity.google/docs/getting-started/?tab=cli)
 
 Filter project ZIP-ஐ Windows-ன் ஒரு வழக்கமான local drive-இல் பிரித்தெடுக்கவும். PowerShell-இல் project folder-க்குச் சென்று:
 
@@ -82,7 +107,7 @@ CLI arguments-ஐ explicit array ஆக அனுப்பவும்.
 .\windows\run.ps1 -Distro Ubuntu -Provider codex -ArgumentList @('resume','--last')
 ```
 
-`-WorkingDirectory`-ஐ Linux path ஆகக் குறிப்பிட வேண்டும்; குறிப்பிடாவிட்டால் WSL பயனரின் home folder பயன்படுத்தப்படும். Windows-ன் தற்போதைய folder-க்கு தானாக மாறாது. Project-ஐயும் WSL Linux home-இல் வைத்திருப்பது பரிந்துரைக்கப்படுகிறது. Linux terminal-இல் `claude-filtered`, `codex-filtered`, `antigravity-filtered` கட்டளைகளை நேரடியாகவும் இயக்கலாம்.
+`-WorkingDirectory`-ஐ Linux path ஆகக் குறிப்பிட வேண்டும்; குறிப்பிடாவிட்டால் WSL பயனரின் home folder பயன்படுத்தப்படும். Windows-ன் தற்போதைய folder-க்கு தானாக மாறாது. Project-ஐயும் WSL Linux home-இல் வைத்திருப்பது பரிந்துரைக்கப்படுகிறது. Linux terminal-இல் `claude-filtered`, `codex-filtered`, `agy-filtered` கட்டளைகளை நேரடியாகவும் இயக்கலாம். முந்தைய `antigravity-filtered` கட்டளையும் அதே பாதுகாப்புடன் alias ஆகச் செயல்படும்.
 
 தற்போதைய WSL Linux shell-இல் வழக்கமான `claude`, `codex`, `agy` கட்டளைகளையே filter wrapper வழியாக இயக்க விரும்பினால், Linux shell-இலிருந்து (PowerShell-இல் அல்ல) பின்வரும் கட்டளையைப் பயன்படுத்தலாம்:
 
@@ -114,9 +139,48 @@ Status கட்டளை session ID-களைக் காட்டும். `
 
 WSL Linux shell-இல் வேறு வழங்குநரை உள்ளிருந்து அழைக்க வேண்டுமெனில், `source ~/.local/share/ai-privacy-filter/enable-filter-path.sh --cross-provider` என்பதை வெளிப்படையாகப் பயன்படுத்தவும். ஒருமுறை PowerShell வழியாக இயக்க `-Action run -Provider claude -ArgumentList @('--privacy-cross-provider')` வழங்கவும். மூன்று வழங்குநர்களின் வழக்கமான API அனுமதிப் பட்டியல்கள் இணைக்கப்படுவதால் வழங்குநர் எல்லை விரிவடைகிறது; analytics மற்றும் பட்டியலில் இல்லாத வழிகள் தொடர்ந்து தடுக்கப்படும்.
 
+## 5. முதல் login மற்றும் பிழைத் தீர்வு
+
+முதலில் பாதுகாப்புடன் login செய்ய முயலவும். Browser தானாகத் திறக்காவிட்டால் காட்டப்படும் URL-ஐ Windows browser-இல் திறக்கவும்; code-ஐ யாருடனும் பகிர வேண்டாம்.
+
+- **Claude:** முதல் இணைப்புச் சோதனையில் கண்ட `GET https://api.anthropic.com/api/hello`, `GET https://platform.claude.com/v1/oauth/hello` ஆகியவை v1.8.1 முதல் சரியான பாதையில் GET மட்டும், query/body இல்லாமல் அனுமதிக்கப்படும். முன்பு manual exception சேர்த்திருந்தால் கீழே உள்ள கட்டளைகளை சாதாரண Ubuntu terminal-இல் இயக்கி `APPROVE` கொடுத்து நீக்கவும்; session-களை restart செய்யவும்.
+- **Codex:** filter உடன் Device Code login-இல் இரண்டு authentication பாதைகளையும் அனுமதித்த பிறகும் browser வெற்றி பெற்றபின் CLI login முடியவில்லை. காரணம் உறுதிப்படுத்தப்படவில்லை. ChatGPT Security settings அல்லது நிறுவன policy-யைச் சரிபார்க்கவும். கீழே உள்ள சாதாரண login வெற்றி பெற்றது; அந்த login traffic பாதுகாக்கப்படாது. பின்னர் filter உடன் மட்டும் உரையாடவும். இரண்டு Device Code POST பாதைகளும் இயல்பாகத் தடுக்கப்படும்.
+- **Antigravity:** `agy login --help` பார்க்கவும்; `agy-filtered login --no-browser` மூலம் உள்நுழைந்து `agy-filtered` மூலம் உரையாடவும். பயனர் வெற்றியென தெரிவித்தார்.
+
+முன்னர் Claude manual exception சேர்த்திருந்தால் மட்டும் நீக்கவும்:
+
+```bash
+ai-privacy-filter route remove GET https://api.anthropic.com/api/hello
+ai-privacy-filter route remove GET https://platform.claude.com/v1/oauth/hello
+```
+
+முதல் Codex login தோல்வியுற்றால் மட்டும் சாதாரண login (பாதுகாப்பற்ற படி):
+
+```bash
+# Ensure this shell is not using the filter PATH shims:
+source ~/.local/share/ai-privacy-filter/disable-filter-path.sh
+codex login --device-auth
+codex-filtered
+```
+
+முன்னர் Codex Device Code exception சேர்த்திருந்தால் தேவையில்லாதபோது நீக்கவும். பாதிக்கப்பட்ட session-களை மீண்டும் தொடங்கவும்.
+
+```bash
+ai-privacy-filter route remove POST https://auth.openai.com/api/accounts/deviceauth/usercode
+ai-privacy-filter route remove POST https://auth.openai.com/api/accounts/deviceauth/token
+```
+
+403 அல்லது பிற பிழை வந்தால் தடுக்கப்பட்ட கோரிக்கைகளின் log பார்க்கவும்; தெரியாத பாதைகளைச் சரிபார்க்காமல் அனுமதிக்கவோ filter முழுவதையும் நிறுத்தவோ வேண்டாம்.
+
+```powershell
+.\windows\run.ps1 -Distro Ubuntu -Action logs -Provider codex
+```
+
+2027-01-01 உண்மையான Ubuntu WSL2 சோதனை: நிறுவல் மற்றும் isolation self-test வெற்றி. Claude Code 2.1.358 இணைப்பு exception-களுக்குப் பின் இயங்கியது; சாதாரண login-க்குப் பின் பாதுகாக்கப்பட்ட Codex உரையாடலும் Antigravity-யும் வெற்றி என பயனர் தெரிவித்தார். WSL முழு restart-க்குப் பின் நிலை, பாதுகாக்கப்பட்ட முதல் Codex login, இந்த update-ன் Windows மறுசோதனை இன்னும் உறுதிப்படுத்தப்படவில்லை. Self-test log என்பது synthetic request; உண்மையான analytics கோரிக்கை அல்ல.
+
 ## கட்டுப்பாடுகள்
 
 - Windows native CLI மற்றும் desktop app-கள் இந்த filter-ன் பாதுகாப்பு வரம்பில் இல்லை.
 - WSL2-ன் kernel, Linux distribution மற்றும் user namespace ஆதரவைப் பொறுத்து bubblewrap வேலை செய்யாமல் போகலாம். தனிமைப்படுத்தல் தோல்வியடைந்தால் பாதுகாப்பற்ற முறையில் CLI இயக்க முயல வேண்டாம்.
 - அனுமதிப் பட்டியலில் இல்லாத HTTP(S) பாதைகளையும் நேரடி இணைப்புகளையும் தடுப்பதே இந்த filter-ன் நோக்கம்; முறையாக அனுமதிக்கப்பட்ட model request-இன் உள்ளடக்கத்தையோ சேவை தரப்பில் தகவல் சேமித்தலையோ நிறுவன audit logs-ஐயோ இது அழிக்காது அல்லது தடுக்காது.
-- WSL2 நிறுவல் மற்றும் இயக்கத்தை உண்மையான Windows சூழலில் இன்னும் சோதிக்க வேண்டும். Windows PowerShell script-களையும் WSL2 பாதைகளையும் macOS-இல் உண்மையாக இயக்கிச் சரிபார்க்க முடியாது.
+- மேலே குறிப்பிடப்பட்ட ஒரு உண்மையான Ubuntu WSL2 சோதனை வெற்றியடைந்தது; மற்ற Windows/WSL அமைப்புகளுக்கு உத்தரவாதம் இல்லை.
