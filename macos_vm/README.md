@@ -74,6 +74,8 @@ codex
 agy
 ```
 
+PATH activation also creates `claude0`, `codex0`, and `agy0`, which invoke a separately installed host CLI without the filter. They refuse protected-parent execution.
+
 The first CLI starts the shared normal-policy VM; others reuse it.
 Arguments pass through. An active VM is not switched silently. All
 three providers' allowed API routes can be reached inside the VM;
