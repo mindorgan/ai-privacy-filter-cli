@@ -55,7 +55,7 @@ except (OSError, subprocess.CalledProcessError):
 if not source.is_dir():
     sys.exit('The Windows package directory is not mounted in this WSL distribution.')
 required = {
-    'filter_cli.py', 'linux_guard.py', 'filter_addon.py', 'metadata_scope.py', 'policy.py', 'install.sh',
+    'filter_cli.py', 'linux_guard.py', 'filter_addon.py', 'metadata_scope.py', 'external_mcp.py', 'policy.py', 'install.sh',
     'path_shims.py', 'enable-filter-path.sh', 'disable-filter-path.sh',
     'README.md', 'claude-filtered.py', 'codex-filtered.py', 'antigravity-filtered.py',
     'start-claude.sh', 'start-codex.sh', 'start-antigravity.sh',
@@ -63,7 +63,7 @@ required = {
 }
 optional = {
     'README.en.md', 'README.de.md', 'README.ta.md',
-    'test_path_shims.py', 'test_block_log.py', 'test_metadata_scope.py',
+    'test_path_shims.py', 'test_block_log.py', 'test_metadata_scope.py', 'test_external_mcp.py',
     'requirements.txt', 'run-filter.sh', 'test_policy.py', 'test_claude_remote_policy.py',
     'test_filter_cli.py', 'test_linux_guard.py', 'filter-log.py',
     'codex-filter-log.py', 'antigravity-filter-log.py', 'stop-filter.py',
