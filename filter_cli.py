@@ -231,9 +231,13 @@ def run_session(provider, args, stop_file, check=False, *, port, session_id, res
     with tempfile.TemporaryDirectory(prefix="ai-filter-") as d:
         state=Path(d); state.chmod(0o700)
         rules=state/"rules"; rules.mkdir(mode=0o700)
-        for name in ("policy.py","filter_addon.py","metadata_scope.py"):
+        for name in ("policy.py","filter_addon.py","metadata_scope.py","external_mcp.py"):
             shutil.copyfile(BASE/name,rules/name)
+        from external_mcp import load, save
+        snapshot=rules/"mcp-rules.json"
+        save(load(),snapshot)
         env=os.environ.copy()
+        env.pop("AI_FILTER_EXTERNAL_MCP_SNAPSHOT",None)
         env.pop("AI_FILTER_TEST_DIAGNOSTICS",None)
         env["AI_FILTER_BLOCK_LOG"]=str(BASE/"logs"/spec["log"])
         env["AI_FILTER_PROVIDER"]=policy
@@ -242,6 +246,7 @@ def run_session(provider, args, stop_file, check=False, *, port, session_id, res
         env.pop(CROSS_PROVIDER_ENV,None)
         proxy_env=env.copy()
         proxy_env["AI_FILTER_SESSION_ID"]=session_id
+        proxy_env["AI_FILTER_EXTERNAL_MCP_SNAPSHOT"]=str(snapshot)
         for key in (*PROXY_KEYS,"NO_PROXY","no_proxy","SSL_CERT_FILE","SSL_CERT_DIR","NODE_EXTRA_CA_CERTS","CODEX_CA_CERTIFICATE"):
             proxy_env.pop(key,None)
         proxy=None
@@ -741,11 +746,14 @@ def main(argv=None):
     os.umask(0o077)
     args=list(sys.argv[1:] if argv is None else argv)
     if not args or args[0] in ("-h","--help"):
-        print("Usage: filter_cli.py run PROVIDER [--privacy-cross-provider] [CLI args...] | check PROVIDER | status [PROVIDER|all] | stop [PROVIDER|all] [SESSION_ID] | logs PROVIDER [--summary|--follow]")
+        print("Usage: filter_cli.py run PROVIDER [--privacy-cross-provider] [CLI args...] | check PROVIDER | status [PROVIDER|all] | stop [PROVIDER|all] [SESSION_ID] | logs PROVIDER [--summary|--follow] | mcp {list,add,remove,test}")
         print("Providers: "+", ".join(PROVIDERS)); return 0 if args else 2
     action=args.pop(0)
-    provider=args.pop(0) if args else ("all" if action in ("stop","status") else "")
     try:
+        if action=="mcp":
+            from external_mcp import cli
+            return cli(args)
+        provider=args.pop(0) if args else ("all" if action in ("stop","status") else "")
         supported()
         if action=="stop" and provider=="all" and not args:
             return stop("all")

@@ -2,7 +2,7 @@
 
 [한국어](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [தமிழ்](README.ta.md)
 
-Claude Code, OpenAI Codex, Google Antigravity CLI의 HTTPS 요청을 기본 차단(default deny)하고 필요한 모델/API 경로만 허용하는 로컬 필터입니다. GUI 데스크톱 앱 및 브라우저 확장은 더 이상 포함하지 않습니다.
+Claude Code, OpenAI Codex, Google Antigravity CLI의 HTTPS 요청을 기본 차단(default deny)하고 필요한 모델/API 경로만 허용하는 로컬 필터입니다. 데스크톱 앱과 웹은 보호 대상이 아닙니다.
 
 ## 지원 OS
 
@@ -167,14 +167,42 @@ python3 policy.py POST https://api.openai.com/v1/responses
 
 ## 배포
 
-`dist/ai-privacy-filter-cli-v1.5.zip`은 명시적으로 선택된 프로젝트 소스, 테스트, 설치 안내, Windows 래퍼만 포함하는 이식용 ZIP입니다. 로그, 실행 상태, 인증서, 키, 사용자 설정, 클라이언트 바이너리는 포함하지 않습니다. 압축을 푼 대상 컴퓨터에서 해당 OS의 공식 CLI와 의존성을 별도로 설치하세요.
+`dist/ai-privacy-filter-cli-v1.6.zip`은 명시적으로 선택된 프로젝트 소스, 테스트, 설치 안내, Windows 래퍼만 포함하는 이식용 ZIP입니다. 로그, 실행 상태, 인증서, 키, 사용자 설정, 클라이언트 바이너리는 포함하지 않습니다. 압축을 푼 대상 컴퓨터에서 해당 OS의 공식 CLI와 의존성을 별도로 설치하세요.
 
 참고: [Claude Code 설정](https://code.claude.com/docs/en/env-vars), [OpenAI Codex 설정](https://learn.chatgpt.com/docs/config-file/config-advanced), [mitmproxy](https://docs.mitmproxy.org/stable/), [bubblewrap](https://github.com/containers/bubblewrap), [WSL 설치](https://learn.microsoft.com/windows/wsl/install).
 
-## MCP·플러그인 호환성 (v1.4)
+## MCP·플러그인 호환성
 
-Claude Code의 조직 플러그인·스킬·마켓플레이스·MCP 서버 목록, Codex의 설치·추천·공유 플러그인 카탈로그, Antigravity의 공식 Google 플러그인 JSON 카탈로그에 대해 검증된 GET 조회 경로만 허용합니다. 요청 본문, 프로토콜 업그레이드, 미확인 쿼리와 페이지 토큰은 차단합니다. 실제 외부 MCP 도구 호출, Artifacts 게시, 플러그인 다운로드/설치, 원격 세션, 텔레메트리는 별도 허용하지 않습니다. 로컬 stdio MCP는 별도로 차단된 네트워크에 접근하지 않는 한 사용할 수 있습니다.
+Claude Code의 조직 플러그인·스킬·마켓플레이스·MCP 서버 목록, Codex의 설치·추천·공유 플러그인 카탈로그, Antigravity의 공식 Google 플러그인 JSON 카탈로그에 대해 검증된 GET 조회 경로만 허용합니다. 요청 본문, 프로토콜 업그레이드, 미확인 쿼리와 페이지 토큰은 차단합니다. 외부 MCP 도구는 아래 별도 선택 허용 규칙을 통해서만 사용할 수 있으며, Artifacts 게시, 플러그인 다운로드/설치, 원격 세션, 텔레메트리는 이 조회 규칙으로 허용되지 않습니다. 로컬 stdio MCP는 별도로 차단된 네트워크에 접근하지 않는 한 사용할 수 있습니다.
 
-## MCP 연결 및 도구 탐색 (v1.5)
+## MCP 연결 및 도구 탐색
 
 Codex의 공식 커넥터 디렉터리와 메타데이터 조회, hosted MCP의 초기화·도구/리소스/프롬프트 목록·ping·세션 정리만 허용합니다. 실제 `tools/call`, `resources/read`, 프롬프트 본문 조회, 업로드, Artifacts 및 임의 JSON-RPC는 허용하지 않습니다. 디렉터리 페이지 토큰과 앱 ID는 같은 프록시가 공식 서버에서 받은 값만 재사용할 수 있으며 해시만 일시 메모리에 보관합니다. 요청 본문이나 메타데이터는 기록하지 않습니다. Claude와 Antigravity의 로컬 플러그인 및 stdio MCP는 기존 정책대로 사용 가능합니다. 외부 MCP 도구는 해당 서버와 필요한 동작을 개별적으로 검토해야 합니다.
+
+## 외부 MCP 서버 선택 허용
+
+기본 차단 정책은 유지됩니다. 로컬 stdio MCP 자체는 외부 규칙이 필요 없지만 네트워크는 계속 제한됩니다. 신뢰하는 원격 서버의 정확한 **HTTPS Streamable HTTP** 주소를 실제 CLI의 MCP 설정에 먼저 등록한 뒤 아래와 같이 허용하세요. 예시 URL과 도구 이름은 실제 값으로 바꾸세요.
+
+**CLI 자체 등록 예시** (사용할 CLI에 맞게 한 줄 실행):
+
+```sh
+claude mcp add --transport http my-mcp https://mcp.example.org/mcp
+codex mcp add my-mcp --url https://mcp.example.org/mcp
+agy mcp add --type http my-mcp https://mcp.example.org/mcp
+```
+
+설정 파일은 같은 사용자로 실행되는 로컬 프로그램이 변경할 수 있으므로, 신뢰할 수 없는 로컬 프로세스에 대한 보안 경계가 아닙니다. 필터의 규칙에는 토큰을 넣지 마세요. Antigravity 실행 파일이 PATH에 없다면 설치된 `agy` 또는 해당 프로젝트의 `vendor/agy`를 이용하세요.
+
+```sh
+ai-privacy-filter mcp add https://mcp.example.org/mcp --tool search --tool lookup
+ai-privacy-filter mcp list
+ai-privacy-filter mcp test https://mcp.example.org/mcp --tool search
+ai-privacy-filter mcp test https://mcp.example.org/mcp --tool upload  # 차단
+ai-privacy-filter logs claude --summary # 또는 codex / antigravity
+ai-privacy-filter mcp remove https://mcp.example.org/mcp --tool lookup
+ai-privacy-filter mcp remove https://mcp.example.org/mcp
+```
+
+`--tool` 없이 추가하면 초기화와 제한된 목록 조회만 허용합니다. `test`는 실제 서버 접속 없는 오프라인 규칙 검사입니다. 차단 로그에서 목적지를 확인하되 인증정보, 쿼리 또는 개인정보를 규칙에 넣지 마세요. 개인 설정 파일은 `~/.config/ai-privacy-filter/mcp.json`이며 배포하지 않습니다. 규칙은 세 공급자(중첩/교차 호출 포함)에 적용되고 최상위 보호 세션이 시작될 때 고정됩니다. 변경·삭제 후 기존 세션을 재시작해야 합니다.
+
+**주의:** 허용 도구의 인자는 외부 서버에 전송되고 도구가 원격 데이터를 읽거나 수정할 수 있습니다. 도구 이름 제한은 인자나 응답의 내용을 정제하지 않습니다. 정확한 HTTPS 경로만 지원하고 와일드카드, IP, 사설망, 쿼리, 리디렉션 예외, 공급자 도메인은 허용하지 않습니다. 공급자의 내장 MCP 도구 실행과 텔레메트리는 계속 차단합니다. OAuth 검색/로그인, 기존 SSE 전송, 리소스 읽기, prompts/get, 기타 MCP 메서드, 페이지네이션 및 확장 기능 협상은 지원하지 않습니다. 클라이언트가 프록시를 지원하고 인증이 미리 되어 있어야 하며, 인증 헤더는 필터에서 저장하거나 기록하지 않습니다. 일부 조합은 작동하지 않을 수 있습니다.

@@ -2,7 +2,7 @@
 
 [한국어](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [தமிழ்](README.ta.md)
 
-Claude Code, OpenAI Codex, Google Antigravity CLI ஆகியவற்றின் HTTPS கோரிக்கைகளை இயல்பாகவே மறுத்து (default deny), மாடல் மற்றும் API செயல்பாடுகளுக்குத் தேவையான பாதைகளை மட்டுமே அனுமதிக்கும் ஒரு உள்ளூர் வடிகட்டி (local filter). GUI டெஸ்க்டாப் செயலிகளும், உலாவி நீட்சிகளும் இதில் இல்லை.
+Claude Code, OpenAI Codex, Google Antigravity CLI ஆகியவற்றின் HTTPS கோரிக்கைகளை இயல்பாகவே மறுத்து (default deny), மாடல் மற்றும் API செயல்பாடுகளுக்குத் தேவையான பாதைகளை மட்டுமே அனுமதிக்கும் ஒரு உள்ளூர் வடிகட்டி (local filter). டெஸ்க்டாப் மற்றும் இணையச் செயலிகள் பாதுகாக்கப்படுவதில்லை.
 
 macOS மற்றும் Arch Linux ஆகிய இரண்டிலும் ஆறு ஒரேநேர proxy/network isolation self-tests மற்றும் synthetic nested CLI அழைப்புகள் வெற்றியடைந்தன. உண்மையான மாதிரி உரையாடல் அல்லது Windows WSL2 இயக்கம் இன்னும் சரிபார்க்கப்படவில்லை.
 
@@ -25,7 +25,7 @@ Windows-க்கான native executable-கள் ஆதரிக்கப்�
 
 ## நிறுவல்
 
-முந்தைய version-இலிருந்து v1.3-க்கு upgrade செய்வதற்கு முன், ஏற்கெனவே இயங்கும் பாதுகாப்பான sessions அனைத்தையும் முந்தைய version-ன் `./stop-filter.sh` கட்டளையால் நிறுத்தவும்.
+புதுப்பிப்பதற்கு முன் ஏற்கெனவே இயங்கும் பாதுகாப்பான sessions அனைத்தையும் `./stop-filter.sh` கட்டளையால் நிறுத்தவும்.
 
 Mac/Homebrew சூழலுக்கான உதாரணம்:
 
@@ -162,14 +162,42 @@ Network socket சோதனைகளுக்கு loopback-ஐ பயன்ப
 
 ## வெளியீட்டுப் பொதி
 
-`dist/ai-privacy-filter-cli-v1.5.zip` என்பது தேர்ந்தெடுக்கப்பட்ட project source files, tests, நிறுவல் வழிகாட்டிகள் மற்றும் Windows wrapper-களை மட்டுமே கொண்ட, வேறு கணினிக்கு எடுத்துச் செல்லக்கூடிய ZIP. Logs, இயக்க நிலை, certificates, keys, user settings, client binaries இதில் இல்லை. ZIP-ஐ பிரித்தெடுத்த பிறகு அந்தக் கணினியின் OS-க்கு உரிய அதிகாரப்பூர்வ CLI மற்றும் dependencies-ஐ தனியாக நிறுவவும்.
+`dist/ai-privacy-filter-cli-v1.6.zip` என்பது தேர்ந்தெடுக்கப்பட்ட project source files, tests, நிறுவல் வழிகாட்டிகள் மற்றும் Windows wrapper-களை மட்டுமே கொண்ட, வேறு கணினிக்கு எடுத்துச் செல்லக்கூடிய ZIP. Logs, இயக்க நிலை, certificates, keys, user settings, client binaries இதில் இல்லை. ZIP-ஐ பிரித்தெடுத்த பிறகு அந்தக் கணினியின் OS-க்கு உரிய அதிகாரப்பூர்வ CLI மற்றும் dependencies-ஐ தனியாக நிறுவவும்.
 
 கூடுதல் தகவலுக்கு: [Claude Code அமைப்புகள்](https://code.claude.com/docs/en/env-vars), [OpenAI Codex அமைப்புகள்](https://learn.chatgpt.com/docs/config-file/config-advanced), [mitmproxy](https://docs.mitmproxy.org/stable/), [bubblewrap](https://github.com/containers/bubblewrap), [WSL நிறுவல்](https://learn.microsoft.com/windows/wsl/install).
 
-## MCP/plugin இணக்கத்தன்மை (v1.4)
+## MCP/plugin இணக்கத்தன்மை
 
-Claude அமைப்பின் plugin, skill, marketplace, MCP server பட்டியல்கள்; Codex plugin பட்டியல்கள்; Antigravity-இன் Google JSON plugin catalog ஆகியவற்றுக்கான சரிபார்க்கப்பட்ட GET வழிகள் மட்டும் அனுமதிக்கப்படும். Request body, protocol upgrade, சரிபார்க்கப்படாத query parameters மற்றும் opaque page token தடுக்கப்படும். வெளிப்புற MCP tool RPC, Artifacts வெளியீடு, plugin பதிவிறக்கம்/நிறுவல், remote session மற்றும் telemetry அனுமதிக்கப்படுவதில்லை. தனியாகத் தடுக்கப்பட்ட network traffic தேவையில்லாத உள்ளூர் stdio MCP செயல்படலாம்.
+Claude அமைப்பின் plugin, skill, marketplace, MCP server பட்டியல்கள்; Codex plugin பட்டியல்கள்; Antigravity-இன் Google JSON plugin catalog ஆகியவற்றுக்கான சரிபார்க்கப்பட்ட GET வழிகள் மட்டும் அனுமதிக்கப்படும். Request body, protocol upgrade, சரிபார்க்கப்படாத query parameters மற்றும் opaque page token தடுக்கப்படும். வெளிப்புற MCP கருவிகளுக்கு கீழுள்ள தனி விதிகள் தேவை. Artifacts வெளியீடு, plugin பதிவிறக்கம்/நிறுவல், remote session மற்றும் telemetry அனுமதிக்கப்படுவதில்லை. தனியாகத் தடுக்கப்பட்ட network traffic தேவையில்லாத உள்ளூர் stdio MCP செயல்படலாம்.
 
-## MCP இணைப்பு மற்றும் கருவி கண்டறிதல் (v1.5)
+## MCP இணைப்பு மற்றும் கருவி கண்டறிதல்
 
 Codex-இன் அதிகாரப்பூர்வ connector பட்டியல், metadata lookup, hosted MCP initialization, tool/resource/prompt பட்டியல், ping மற்றும் transport cleanup ஆகியவை கடுமையான schema வரம்புகளுடன் அனுமதிக்கப்படும். `tools/call`, `resources/read`, prompt உள்ளடக்கம், upload, Artifacts மற்றும் தன்னிச்சையான JSON-RPC தொடர்ந்து தடுக்கப்படும். Directory page token மற்றும் app ID அதிகாரப்பூர்வ server-இலிருந்து அதே proxy-க்கு வந்த மதிப்புகளாக இருக்க வேண்டும்; அவற்றின் hash மட்டும் தற்காலிக நினைவகத்தில் வைக்கப்படும். Request body அல்லது raw metadata பதிவு செய்யப்படுவதில்லை. Claude மற்றும் Antigravity உள்ளூர் plugin மற்றும் stdio MCP ஆதரவு மாறவில்லை. வெளிப்புற MCP கருவிகளுக்கு server மற்றும் தேவையான செயல்பாட்டைத் தனித்தனியாக மதிப்பிட வேண்டும்.
+
+## விருப்பமான வெளிப்புற MCP சேவையகங்கள்
+
+இயல்பாக அனுமதி மறுக்கப்படும். உள்ளூர் stdio MCP-க்கு வெளிப்புற விதி தேவையில்லை; இணைய அணுகல் தொடர்ந்து கட்டுப்படும். நம்பகமான சேவையகத்தின் சரியான **HTTPS Streamable HTTP** முகவரியை CLI-யின் MCP அமைப்பில் பதிவு செய்யவும். கீழுள்ள எடுத்துக்காட்டின் முகவரியையும் கருவிப் பெயர்களையும் மாற்றவும்:
+
+**CLI-யில் பதிவு** (உங்கள் CLI-க்கான ஒரு வரியை மட்டும் இயக்கவும்):
+
+```sh
+claude mcp add --transport http my-mcp https://mcp.example.org/mcp
+codex mcp add my-mcp --url https://mcp.example.org/mcp
+agy mcp add --type http my-mcp https://mcp.example.org/mcp
+```
+
+அதே பயனராக இயங்கும் நம்பமுடியாத உள்ளூர் செயலி எதிர்கால அமர்வுகளுக்கான விதிகளை மாற்றலாம்; இது அதற்கு எதிரான முழுமையான பாதுகாப்பு எல்லை அல்ல. Filter விதிகளில் token சேர்க்க வேண்டாம். `agy` PATH-இல் இல்லையெனில் நிறுவப்பட்ட executable அல்லது திட்டத்தின் `vendor/agy`-ஐ பயன்படுத்தவும்.
+
+```sh
+ai-privacy-filter mcp add https://mcp.example.org/mcp --tool search --tool lookup
+ai-privacy-filter mcp list
+ai-privacy-filter mcp test https://mcp.example.org/mcp --tool search
+ai-privacy-filter mcp test https://mcp.example.org/mcp --tool upload
+ai-privacy-filter logs claude --summary # அல்லது codex / antigravity
+ai-privacy-filter mcp remove https://mcp.example.org/mcp --tool lookup
+ai-privacy-filter mcp remove https://mcp.example.org/mcp
+```
+
+`--tool` இல்லாமல் சேர்த்தால் தொடக்கம் மற்றும் வரையறுக்கப்பட்ட பட்டியல் பார்வை மட்டுமே அனுமதிக்கப்படும். `test` இணையத்தை அணுகாமல் உள்ளூர் விதியை மட்டும் சோதிக்கும். மறைக்கப்பட்ட தடுப்புப் பதிவுகளைப் பார்க்கவும்; சான்றுகள், query அல்லது தனிப்பட்ட தகவல்களை விதிகளில் சேர்க்க வேண்டாம். தனிப்பட்ட `~/.config/ai-privacy-filter/mcp.json` கோப்பு வெளியிடப்படாது. விதிகள் மூன்று சேவைகளுக்கும், உள்ளமைந்த அழைப்புகளுக்கும் பொருந்தும்; மாற்றத்திற்குப் பிறகு பழைய அமர்வுகளை நிறுத்தி மீண்டும் தொடங்கவும்.
+
+**எச்சரிக்கை:** அனுமதிக்கப்பட்ட கருவியின் உள்ளீடுகள் வெளிப்புற சேவையகத்துக்கு அனுப்பப்படும்; கருவி தரவைப் படிக்கவோ மாற்றவோ முடியும். பெயர் பட்டியல் உள்ளீடு அல்லது பதிலைச் சுத்தப்படுத்தாது. சரியான HTTPS பாதை மட்டும்; wildcard, IP, தனியார் வலை, query, redirect விதிவிலக்கு அல்லது வழங்குநர் domain இல்லை. வழங்குநரின் உள்ளமைந்த கருவிச் செயல்பாடும் telemetry-யும் தொடர்ந்து தடுக்கப்படும். OAuth உள்நுழைவு, பழைய SSE, resource read, prompts/get, பிற MCP முறைகள், pagination மற்றும் விரிவான capability negotiation ஆதரிக்கப்படாது. ஏற்கெனவே அங்கீகாரம் பெற்ற, proxy ஆதரவுள்ள client தேவை. Authentication headers பதிவுசெய்யப்படுவதில்லை. சில இணைப்புகள் செயல்படாமல் போகலாம்.

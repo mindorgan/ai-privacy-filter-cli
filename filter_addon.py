@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from policy import host_allowed, decision
 from metadata_scope import MetadataScope, DIRECTORY_PATHS, MCP_PATH, MAX_POST, MAX_DIRECTORY_RESPONSE
+from external_mcp import ExternalScope, load as load_external_rules, MAX_RPC, public_address
 from mitmproxy import http
 from collections import Counter
 
@@ -117,6 +118,11 @@ class Filter:
     def __init__(self):
         self.counts = Counter()
         self.metadata_scope = MetadataScope()
+        try:
+            snapshot=os.environ.get("AI_FILTER_EXTERNAL_MCP_SNAPSHOT")
+            self.external=ExternalScope(load_external_rules(snapshot) if snapshot else {"version":1,"servers":{}})
+        except Exception:
+            self.external=ExternalScope({"version":1,"servers":{}})
         self.provider=os.environ.get('AI_FILTER_PROVIDER') or None
         self.audit = None
         token = os.environ.get('AI_FILTER_SESSION_ID', '')
@@ -208,25 +214,41 @@ class Filter:
         self.audit_block(flow,reason)
     def http_connect(self, flow):
         try:
-            if not host_allowed(flow.request.host, flow.request.port, self.provider):
+            if not (host_allowed(flow.request.host, flow.request.port, self.provider) or (flow.request.port==443 and flow.request.host in self.external.hosts)):
                 self.blocked(flow, 'destination')
         except Exception:
             self.blocked(flow, 'policy-error')
+    def server_connect(self, data):
+        # Pin one globally routable address; preserve the original TLS SNI.
+        host,port=data.server.address or (None,None)
+        if host in self.external.hosts:
+            ip=public_address(host,port)
+            if ip is None:
+                data.server.error="External MCP destination is not publicly routable."
+                return
+            data.server.sni=host
+            data.server.address=(ip,port)
+
+    def _decision(self,req):
+        if self.external.route(req.host,req.path,req.port,req.scheme,req.method):
+            return True,"external-mcp"
+        return decision(req.host,req.method,req.path,req.port,req.scheme,self.provider)
+
     def requestheaders(self, flow):
         try:
             req=flow.request
-            allowed, reason=decision(req.host,req.method,req.path,req.port,req.scheme,self.provider)
+            allowed, reason=self._decision(req)
             if allowed and req.pretty_host.lower().rstrip('.') != req.host.lower().rstrip('.'):
                 allowed, reason = False, 'host-mismatch'
-            if allowed and reason in ('catalog-readonly','metadata-post','mcp-control'):
+            if allowed and reason in ('catalog-readonly','metadata-post','mcp-control','external-mcp'):
                 # GET/DELETE are strictly bodyless. POST is buffered and limited
                 # to the reviewed metadata-only JSON envelope in request().
-                is_post = reason in ('metadata-post','mcp-control') and req.method == 'POST'
+                is_post = reason in ('metadata-post','mcp-control','external-mcp') and req.method == 'POST'
                 length = req.headers.get('content-length','0').strip()
                 bad_framing = bool(req.headers.get('transfer-encoding') or req.headers.get('upgrade'))
                 if is_post:
-                    if (bad_framing or not re.fullmatch(r'[0-9]{1,5}', length)
-                        or int(length)>MAX_POST
+                    if (bad_framing or not re.fullmatch(r'[0-9]{1,6}', length)
+                        or int(length)>(MAX_RPC if reason=="external-mcp" else MAX_POST)
                         or req.headers.get('content-encoding','identity').lower()!='identity'
                         or req.headers.get('content-type','').split(';',1)[0].strip().lower()!='application/json'):
                         allowed, reason = False, 'metadata-body-framing'
@@ -252,7 +274,7 @@ class Filter:
             return
         try:
             req=flow.request
-            allowed, reason=decision(req.host,req.method,req.path,req.port,req.scheme,self.provider)
+            allowed, reason=self._decision(req)
             if not allowed:
                 self.blocked(flow,reason)
             elif reason == 'catalog-readonly':
@@ -266,6 +288,18 @@ class Filter:
             elif reason == 'metadata-post':
                 if not self.metadata_scope.batch_allowed(req.raw_content):
                     self.blocked(flow,'unverified-connector-metadata-body')
+            elif reason == 'external-mcp':
+                scope=self.external.route(req.host,req.path,req.port,req.scheme,req.method)
+                if req.method=='POST':
+                    method=scope.post(req.raw_content,req.headers)
+                    if method is None:
+                        self.blocked(flow,'external-mcp-unapproved-rpc')
+                    else:
+                        flow.metadata['aipf_external_mcp_method']=method
+                elif req.raw_content!=b'' or not scope.mcp_http_allowed(req.method,req.headers):
+                    self.blocked(flow,'external-mcp-unverified-session')
+                else:
+                    flow.metadata['aipf_external_mcp_method']=req.method
             elif reason == 'mcp-control':
                 if req.method=='POST':
                     method=self.metadata_scope.mcp_post_method(req.raw_content,req.headers)
@@ -284,6 +318,14 @@ class Filter:
         if self.provider == 'claude-remote':
             flow.response.stream = True
         try:
+            ext_method=flow.metadata.get('aipf_external_mcp_method')
+            if ext_method and 200<=flow.response.status_code<300:
+                req=flow.request
+                scope=self.external.route(req.host,req.path,req.port,req.scheme,req.method)
+                if ext_method=='initialize': scope.learn_mcp_init(flow.response.headers)
+                elif ext_method=='DELETE': scope.forget_mcp(req.headers)
+                if flow.response.headers.get('content-type','').lower().startswith('text/event-stream'):
+                    flow.response.stream=True
             method=flow.metadata.get('aipf_mcp_method')
             if method and 200<=flow.response.status_code<300:
                 if method=='initialize':

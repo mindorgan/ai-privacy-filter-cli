@@ -2,7 +2,7 @@
 
 [한국어](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [தமிழ்](README.ta.md)
 
-A local HTTPS filter for Claude Code, OpenAI Codex, and Google Antigravity CLI. It denies requests by default and allows only the model and API routes needed for operation. Desktop GUI applications and browser extensions are no longer included.
+A local HTTPS filter for Claude Code, OpenAI Codex, and Google Antigravity CLI. It denies requests by default and allows only the model and API routes needed for operation. Desktop and web apps are outside the protection scope.
 
 ## Supported operating systems
 
@@ -165,14 +165,42 @@ Network socket tests require loopback access. They do not send user data or cred
 
 ## Distribution
 
-`dist/ai-privacy-filter-cli-v1.5.zip` is a portable ZIP containing only explicitly selected project sources, tests, installation guides, and Windows wrappers. It excludes logs, runtime state, certificates, keys, user settings, and client executables. After extracting the ZIP on a target computer, install the official provider CLI and dependencies for that operating system separately.
+`dist/ai-privacy-filter-cli-v1.6.zip` is a portable ZIP containing only explicitly selected project sources, tests, installation guides, and Windows wrappers. It excludes logs, runtime state, certificates, keys, user settings, and client executables. After extracting the ZIP on a target computer, install the official provider CLI and dependencies for that operating system separately.
 
 References: [Claude Code configuration](https://code.claude.com/docs/en/env-vars), [OpenAI Codex configuration](https://learn.chatgpt.com/docs/config-file/config-advanced), [mitmproxy](https://docs.mitmproxy.org/stable/), [bubblewrap](https://github.com/containers/bubblewrap), [WSL installation](https://learn.microsoft.com/windows/wsl/install).
 
-## MCP/plugin compatibility (v1.4)
+## MCP/plugin compatibility
 
-Only reviewed, read-only GET routes are allowed for Claude organization plugin, skill, marketplace and MCP server listings; Codex installed, suggested and shared plugin catalogs; and Antigravity's official Google plugin JSON catalogs. Request bodies, protocol upgrades, unverified query parameters and opaque page tokens are blocked. This does not allow external MCP tool RPCs, Artifacts publishing, plugin package downloads/installation, remote sessions or telemetry. Local stdio MCP can work when it does not initiate separately blocked network traffic.
+Only reviewed, read-only GET routes are allowed for Claude organization plugin, skill, marketplace and MCP server listings; Codex installed, suggested and shared plugin catalogs; and Antigravity's official Google plugin JSON catalogs. Request bodies, protocol upgrades, unverified query parameters and opaque page tokens are blocked. External MCP tool calls require separate opt-in rules below. This does not allow Artifacts publishing, plugin package downloads/installation, remote sessions or telemetry. Local stdio MCP can work when it does not initiate separately blocked network traffic.
 
-## MCP connection and discovery (v1.5)
+## MCP connection and discovery
 
 Codex's official connector directory and metadata lookup, hosted MCP initialization, tool/resource/prompt listing, ping and transport cleanup are permitted within strict schemas. Actual `tools/call`, `resources/read`, prompt-body retrieval, uploads, Artifacts and arbitrary JSON-RPC remain blocked. Directory page tokens and app IDs must have been returned by the official server to that same proxy; only their hashes are temporarily held in memory, and neither request bodies nor raw metadata are logged. Claude and Antigravity local plugins and stdio MCP retain existing support. External MCP tools require individual review of the server and required action.
+
+## Optional external MCP servers
+
+The default remains deny-by-default. Local stdio MCP does not require an external rule; its network access is still constrained. For a remote MCP server you trust, configure its exact **HTTPS Streamable HTTP** URL in the actual CLI's MCP configuration, then:
+
+**Register in the native CLI** (run just the line for your provider):
+
+```sh
+claude mcp add --transport http my-mcp https://mcp.example.org/mcp
+codex mcp add my-mcp --url https://mcp.example.org/mcp
+agy mcp add --type http my-mcp https://mcp.example.org/mcp
+```
+
+This is not a hard security boundary against an untrusted local process running as your user: it could modify the rule file for future sessions. Do not put tokens in filter rules. If `agy` is not on PATH, use your installed executable or the project’s local `vendor/agy`.
+
+```sh
+ai-privacy-filter mcp add https://mcp.example.org/mcp --tool search --tool lookup
+ai-privacy-filter mcp list
+ai-privacy-filter mcp test https://mcp.example.org/mcp --tool search
+ai-privacy-filter mcp test https://mcp.example.org/mcp --tool upload  # blocked
+ai-privacy-filter logs claude --summary # or codex / antigravity
+ai-privacy-filter mcp remove https://mcp.example.org/mcp --tool lookup
+ai-privacy-filter mcp remove https://mcp.example.org/mcp
+```
+
+Replace the example URL and exact tool names with your trusted server's values. `add` without `--tool` enables only narrow initialization and catalog discovery (no tool execution). `test` is offline and does not contact the server or prove compatibility. Review sanitized blocked logs to identify endpoints; never copy credentials, query strings or private data into rules. The private rule file is `~/.config/ai-privacy-filter/mcp.json`; never distribute it. Rules apply across the three providers (including nested/cross-provider launches) and are snapshotted when each top-level protected session starts. Stop/restart existing sessions after any edit, especially revocations.
+
+**Warning:** approved tool calls send their arguments to the chosen external server. The tool may read or change remote data and is only as trustworthy as that server. A tool-name allowlist does not sanitize arguments or responses. Exact HTTPS paths only, no wildcard, IP, private network, query, redirect allowance, or built-in vendor domain. Vendor-hosted tool execution and telemetry remain blocked. OAuth discovery/login, legacy SSE transports, resource reads, prompts/get, arbitrary MCP methods, pagination and richer capability negotiation are not supported. The client must support the proxy and already have usable authentication; authentication headers are not logged or saved by this filter. Some clients/servers will not work under these restrictions.
