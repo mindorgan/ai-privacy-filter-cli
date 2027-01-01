@@ -22,7 +22,7 @@ _aipf_disable_path() {
         *) printf '%s\n' 'Usage: source disable-filter-path.sh [--]' >&2; return 2 ;;
     esac
     base=$(CDPATH= cd -- "$(dirname -- "$script")" && pwd -P) || return 1
-    next_path=$(python3 "$base/path_shims.py" remove) || return 1
+    next_path=$(python3 "$base/scripts/path_shims.py" remove) || return 1
     export PATH="$next_path" || return 1
     if ! unset AI_PRIVACY_FILTER_SHIM_DIR; then
         export PATH="$previous_path"

@@ -24,8 +24,8 @@ _aipf_enable_path() {
         *) printf '%s\n' 'Usage: source enable-filter-path.sh [--cross-provider|--isolated]' >&2; return 2 ;;
     esac
     base=$(CDPATH= cd -- "$(dirname -- "$script")" && pwd -P) || return 1
-    shim=$(python3 "$base/path_shims.py" prepare "$base") || return 1
-    next_path=$(python3 "$base/path_shims.py" prepend "$shim") || return 1
+    shim=$(python3 "$base/scripts/path_shims.py" prepare "$base") || return 1
+    next_path=$(python3 "$base/scripts/path_shims.py" prepend "$shim") || return 1
     export PATH="$next_path" || return 1
     if ! export AI_PRIVACY_FILTER_SHIM_DIR="$shim"; then
         export PATH="$previous_path"

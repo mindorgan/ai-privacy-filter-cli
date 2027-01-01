@@ -1,6 +1,6 @@
 # AI Privacy Filter — CLI only
 
-[한국어](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [தமிழ்](README.ta.md)
+[한국어](README.md) · [English](docs/README.en.md) · [Deutsch](docs/README.de.md) · [தமிழ்](docs/README.ta.md)
 
 Claude Code, OpenAI Codex, Google Antigravity CLI의 HTTPS 요청을 기본 차단(default deny)하고 필요한 모델/API 경로만 허용하는 로컬 필터입니다. 데스크톱 앱과 웹은 보호 대상이 아닙니다.
 
@@ -78,9 +78,9 @@ antigravity-filtered
 antigravity-filtered -c
 ```
 
-기존 스크립트도 사용 가능합니다: `start-claude.sh`, `start-codex.sh`, `start-antigravity.sh`. 해당 필터 폴더 밖에서는 절대경로로 실행해도 작업 디렉터리는 유지됩니다. 평소의 `claude`, `codex`, `agy`는 변경하지 않으며 필터가 적용되지 않습니다.
+기존 스크립트도 사용 가능합니다: `scripts/start-claude.sh`, `scripts/start-codex.sh`, `scripts/start-antigravity.sh`. 해당 필터 폴더 밖에서는 절대경로로 실행해도 작업 디렉터리는 유지됩니다. 평소의 `claude`, `codex`, `agy`는 변경하지 않으며 필터가 적용되지 않습니다.
 
-SSH/Herdr 터미널 내부에서 위의 filtered 명령을 실행해도 됩니다. 공식 Claude Remote Control은 별도 명시적 실행 `start-claude-remote.sh [session name]`으로만 사용하도록 유지했습니다. 원격 모드는 서버에 세션 정보가 동기화될 수 있습니다. Codex/Antigravity의 보호 모드에서는 공유 서버/클라우드/원격 제어 모드를 허용하지 않습니다.
+SSH/Herdr 터미널 내부에서 위의 filtered 명령을 실행해도 됩니다. 공식 Claude Remote Control은 별도 명시적 실행 `scripts/start-claude-remote.sh [session name]`으로만 사용하도록 유지했습니다. 원격 모드는 서버에 세션 정보가 동기화될 수 있습니다. Codex/Antigravity의 보호 모드에서는 공유 서버/클라우드/원격 제어 모드를 허용하지 않습니다.
 
 ### 기존 CLI 이름을 보호 실행으로 연결 (선택 사항)
 
@@ -137,7 +137,7 @@ ai-privacy-filter stop claude
 ai-privacy-filter stop codex
 ai-privacy-filter stop antigravity
 ai-privacy-filter stop all
-# 또는 프로젝트의 ./stop-filter.sh
+# 또는 프로젝트의 ./scripts/stop-filter.sh
 ai-privacy-filter logs claude --summary
 ai-privacy-filter logs codex --follow
 ai-privacy-filter logs antigravity -n 100
@@ -158,7 +158,8 @@ ai-privacy-filter logs antigravity -n 100
 ## 개발/검증
 
 ```sh
-python3 -m unittest -v test_policy test_claude_remote_policy test_filter_cli test_linux_guard test_path_shims test_block_log
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s windows -p test_launcher.py -v
 python3 policy.py POST https://chatgpt.com/backend-api/wham/analytics-events/events
 python3 policy.py POST https://api.openai.com/v1/responses
 ```
@@ -167,7 +168,7 @@ python3 policy.py POST https://api.openai.com/v1/responses
 
 ## 배포
 
-`dist/ai-privacy-filter-cli-v1.7.zip`은 명시적으로 선택된 프로젝트 소스, 테스트, 설치 안내, Windows 래퍼만 포함하는 이식용 ZIP입니다. 로그, 실행 상태, 인증서, 키, 사용자 설정, 클라이언트 바이너리는 포함하지 않습니다. 압축을 푼 대상 컴퓨터에서 해당 OS의 공식 CLI와 의존성을 별도로 설치하세요.
+`dist/ai-privacy-filter-cli-v1.8.zip`은 명시적으로 선택된 프로젝트 소스, 테스트, 설치 안내, Windows 래퍼만 포함하는 이식용 ZIP입니다. 로그, 실행 상태, 인증서, 키, 사용자 설정, 클라이언트 바이너리는 포함하지 않습니다. 압축을 푼 대상 컴퓨터에서 해당 OS의 공식 CLI와 의존성을 별도로 설치하세요.
 
 참고: [Claude Code 설정](https://code.claude.com/docs/en/env-vars), [OpenAI Codex 설정](https://learn.chatgpt.com/docs/config-file/config-advanced), [mitmproxy](https://docs.mitmproxy.org/stable/), [bubblewrap](https://github.com/containers/bubblewrap), [WSL 설치](https://learn.microsoft.com/windows/wsl/install).
 
@@ -226,3 +227,27 @@ ai-privacy-filter route remove POST https://mcp.example.org/required-endpoint
 세션마다 고정 정책 사본을 사용합니다. macOS seatbelt와 Linux 읽기 전용 마운트는 환경 변수를 지워도 보호된 하위 프로세스의 설정 디렉터리, 필터 소스, 사본 변경을 제한합니다. Linux 릴레이 런타임 폴더는 쓰기가 필요합니다. TTY 확인은 사람의 신원 인증이 아닙니다. 보호되지 않은 동일 사용자 프로세스는 파일을 수정하거나 입력을 흉내 낼 수 있으므로 악성 로컬 코드/호스트 IPC까지 막는 완전한 샌드박스가 아닙니다. 직접 `mcp list`, `route list`를 점검하세요. 승인한 도구나 경로의 데이터 내용 자체는 검증하지 않습니다.
 
 업데이트: 기존 v1.6 `~/.config/ai-privacy-filter/mcp.json`은 그대로 두되 불러오지 않습니다. 필요한 규칙만 다시 `mcp add`로 검토·승인하세요. 홈 바로 아래 전용 디렉터리를 사용해 중간 설정 디렉터리 변경 위험을 줄였습니다. Linux에서 쓰기 가능한 상위 디렉터리나 다른 파일 경로 별칭, 이미 존재하는 하드링크, 호스트 IPC를 이용한 우회까지 막지는 못합니다.
+
+## 프로젝트 구조 및 v1.8으로 이동
+
+```text
+ai-privacy-filter/
+├── README.md, pyproject.toml, install.sh
+├── enable-filter-path.sh, disable-filter-path.sh, filter_cli.py  # 기존 PATH 호환
+├── src/ai_privacy_filter/       # Python 구현
+├── tests/                       # 테스트
+├── scripts/                     # 실행/중지/로그, 설치·배포·마이그레이션
+├── docs/                        # 영어·독일어·타밀어 문서
+└── windows/                     # WSL2 설치/실행
+```
+
+일반 `ai-privacy-filter`, `claude-filtered`, `codex-filtered`, `antigravity-filtered` 명령과 루트의 PATH 활성화 스크립트는 그대로 사용합니다. 개발은 Python src 레이아웃이며, 별도 설치 없이 `python3 scripts/filter_cli.py --help` 또는 `./install.sh`로 실행합니다. `PYTHONPATH=src python3 -m unittest discover -s tests -v`로 테스트하세요. 기존 직접 호출 `start-*.sh`, `stop-*.sh`, `show-*-log.sh`는 `scripts/` 경로로 변경합니다.
+
+v1.7 프로젝트를 업데이트하려면 v1.8 ZIP을 다른 디렉터리에 먼저 풀고 아래 명령을 실행하세요. 먼저 dry-run 결과를 확인하고 모든 보호 세션을 직접 닫은 뒤 `--apply`를 실행합니다. 진행 중인 세션은 자동 종료하지 않습니다.
+
+```sh
+python3 /path/to/new/scripts/migrate-layout.py ~/llm-workspace/ai-privacy-filter
+python3 /path/to/new/scripts/migrate-layout.py ~/llm-workspace/ai-privacy-filter --apply
+```
+
+검증된 v1.7 소스만 비공개 백업하고 이동하며, 알 수 없는 변경 파일이나 충돌은 그대로 두고 중단합니다. 기존 `logs/`, `runtime*/`, `vendor/`, 개인 규칙과 작업 디렉터리는 이동하지 않습니다. 기존 설치 링크는 같은 프로젝트의 알려진 대상만 업데이트합니다. 보고된 백업 경로를 보관하세요. 기존 셸은 `source ~/llm-workspace/ai-privacy-filter/enable-filter-path.sh --cross-provider` 등으로 다시 활성화하세요. 저장소만 수정하려면 `--no-links`를 추가할 수 있습니다. WSL2의 기존 v1.7 설치는 `windows/install.ps1 -Migrate`를 사용합니다.
