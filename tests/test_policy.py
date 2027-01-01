@@ -56,6 +56,17 @@ class TestPolicy(unittest.TestCase):
         self.check(False,'api.anthropic.com','POST','/v1/code/sessions',provider='claude')
         self.check(False,'api.anthropic.com','POST','/api/event_logging/v2/batch',provider='claude')
         self.check(False,'chatgpt.com','POST','/backend-api/wham/analytics-events/events',provider='chatgpt')
+    def test_claude_first_run_hello_get_only(self):
+        for host,path in [('api.anthropic.com','/api/hello'),
+                          ('platform.claude.com','/v1/oauth/hello')]:
+            for provider in ('claude','claude-remote','cross-provider'):
+                self.assertEqual(decision(host,'GET',path,provider=provider),(True,'catalog-readonly'))
+                for method,route in [('POST',path),('HEAD',path),('GET',path+'?secret=private'),('GET',path+'/extra')]:
+                    self.check(False,host,method,route,provider=provider)
+            for provider in ('chatgpt','antigravity'):
+                self.check(False,host,'GET',path,provider=provider)
+        self.check(False,'auth.openai.com','POST','/api/accounts/deviceauth/usercode',provider='chatgpt')
+        self.check(False,'auth.openai.com','POST','/api/accounts/deviceauth/token',provider='chatgpt')
     def test_explicit_cross_provider_scope(self):
         for host,method,path in [
             ('api.anthropic.com','POST','/v1/messages'),

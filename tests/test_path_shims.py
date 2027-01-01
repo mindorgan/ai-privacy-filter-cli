@@ -69,13 +69,23 @@ class ShimTests(unittest.TestCase):
             self.assertEqual(shim.updated_path('prepend', str(conda)), str(conda) + os.pathsep + self.path)
             self.assertEqual(shim.updated_path('remove'), self.path)
 
-    def test_vendor_agy_preferred_on_mac(self):
+    def test_installed_agy_preferred_vendor_fallback_on_mac(self):
         vendor = self.project / "vendor"
         vendor.mkdir()
         p = vendor / "agy"
         p.write_text("#!/bin/sh\nexit 0\n")
         p.chmod(0o700)
         with patch.dict(os.environ, self.env, clear=True), patch.object(shim.sys, "platform", "darwin"):
+            path = shim.prepare(self.project)
+            os.environ["PATH"] = os.pathsep.join((str(path), str(self.bin)))
+            self.assertEqual(shim.resolve_executable("antigravity", self.project), str((self.bin / "agy").resolve()))
+            (self.bin / "agy").unlink()
+            installed = self.home / ".local/bin/agy"
+            installed.parent.mkdir(parents=True)
+            installed.write_text("#!/bin/sh\nexit 0\n")
+            installed.chmod(0o700)
+            self.assertEqual(shim.resolve_executable("antigravity", self.project), str(installed.resolve()))
+            installed.unlink()
             self.assertEqual(shim.resolve_executable("antigravity", self.project), str(p.resolve()))
 
     def test_conflict_left_untouched(self):

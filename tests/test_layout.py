@@ -37,6 +37,12 @@ class LayoutTests(unittest.TestCase):
             self.assertEqual(result.returncode,0,result.stderr);self.assertIn('Providers:',result.stdout)
             result=subprocess.run([sys.executable,str(bin/'codex-filter-log'),'--summary'],capture_output=True,text=True)
             self.assertEqual(result.returncode,0,result.stderr)
+            aliases=runpy.run_path(str(BASE/'scripts/filter_cli.py'))['ALIASES']
+            for short,long in [('agy-filtered','antigravity-filtered'),('agy-filter-log','antigravity-filter-log'),('agy-filter-stop','antigravity-filter-stop')]:
+                self.assertEqual(aliases[short],aliases[long])
+                self.assertEqual(os.readlink(bin/short),str(BASE/'scripts/filter_cli.py'))
+            result=subprocess.run([str(bin/'agy-filter-log'),'--summary'],capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr)
             self.assertEqual(helper['install'](BASE,bin),0)
             old.unlink();old.symlink_to('/unrelated')
             with self.assertRaises(RuntimeError):helper['install'](BASE,bin)

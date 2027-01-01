@@ -161,25 +161,27 @@ class TestBlockLog(unittest.TestCase):
         response=types.SimpleNamespace(status_code=403)
         fake_http=types.SimpleNamespace(HTTPFlow=FakeFlow,
             Response=types.SimpleNamespace(make=lambda *_:response))
-        def flow(headers=None, body=b''):
-            return FakeFlow(host='api.anthropic.com',pretty_host='api.anthropic.com',
-                            path='/v1/mcp_servers?limit=1000',method='GET',
-                            port=443,scheme='https',headers=headers or {},raw_content=body)
-        with mock.patch('ai_privacy_filter.filter_addon.http',fake_http):
-            valid=flow()
-            filt.requestheaders(valid)
-            filt.request(valid)
-            self.assertIsNone(valid.response)
-            for headers in ({'content-length':'20'},{'transfer-encoding':'chunked'},{'upgrade':'websocket'}):
-                bad=flow(headers)
-                filt.requestheaders(bad)
-                self.assertEqual(bad.response.status_code,403)
-            for body in (b'PRIVATE_BODY',None):
-                bad=flow(body=body)
-                filt.requestheaders(bad)
-                self.assertIsNone(bad.response)
-                filt.request(bad)
-                self.assertEqual(bad.response.status_code,403)
+        for host,path in [('api.anthropic.com','/v1/mcp_servers?limit=1000'),
+                          ('api.anthropic.com','/api/hello'),
+                          ('platform.claude.com','/v1/oauth/hello')]:
+            def flow(headers=None, body=b''):
+                return FakeFlow(host=host,pretty_host=host,path=path,method='GET',
+                                port=443,scheme='https',headers=headers or {},raw_content=body)
+            with mock.patch('ai_privacy_filter.filter_addon.http',fake_http):
+                valid=flow()
+                filt.requestheaders(valid)
+                filt.request(valid)
+                self.assertIsNone(valid.response)
+                for headers in ({'content-length':'20'},{'transfer-encoding':'chunked'},{'upgrade':'websocket'}):
+                    bad=flow(headers)
+                    filt.requestheaders(bad)
+                    self.assertEqual(bad.response.status_code,403)
+                for body in (b'PRIVATE_BODY',None):
+                    bad=flow(body=body)
+                    filt.requestheaders(bad)
+                    self.assertIsNone(bad.response)
+                    filt.request(bad)
+                    self.assertEqual(bad.response.status_code,403)
         self.assertNotIn('PRIVATE_BODY',self.path.read_text())
 
     def test_arbitrary_session_environment_not_written(self):
