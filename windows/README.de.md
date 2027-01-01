@@ -138,6 +138,8 @@ Die Stop-Befehle beenden ausschließlich die vom Filter überwachten CLI-Sitzung
 
 Für verschachtelte Aufrufe eines anderen Anbieters in der WSL-Linux-Shell ausdrücklich `source ~/.local/share/ai-privacy-filter/enable-filter-path.sh --cross-provider` verwenden. Für einen einzelnen PowerShell-Start `-Action run -Provider claude -ArgumentList @('--privacy-cross-provider')` übergeben. Diese Option kombiniert die gewöhnlichen API-Freigabelisten der drei Anbieter und erweitert dadurch die Anbietergrenze; Analysepfade und nicht freigegebene Routen bleiben blockiert.
 
+Auch in Bash-/Zsh-Startdateien unter WSL kann `--quiet` ausschließlich erfolgreiche Aktivierungsmeldungen ausblenden. Fehler und Schutzregeln bleiben unverändert.
+
 ## 5. Erstanmeldung und Fehlerbehebung
 
 Zuerst geschützt anmelden. Falls der Browser nicht automatisch öffnet, die angezeigte URL im Windows-Browser manuell öffnen; den Code niemals weitergeben.

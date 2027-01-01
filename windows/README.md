@@ -129,6 +129,8 @@ WSL Linux 셸에서 일반 명령 이름으로 필터를 사용하려면 `source
 
 WSL Linux 셸에서 다른 CLI를 중첩 호출해야 한다면 `source ~/.local/share/ai-privacy-filter/enable-filter-path.sh --cross-provider`를 명시적으로 사용하세요. PowerShell에서 일회성으로 실행할 때는 `-Action run -Provider claude -ArgumentList @('--privacy-cross-provider')`를 전달할 수 있습니다. 이 선택은 세 공급자의 일반 API 허용 목록을 합치므로 공급자 간 경계를 넓히지만 분석 및 미등록 경로는 계속 차단합니다.
 
+WSL의 Bash/Zsh 시작 파일에서도 `--quiet`를 추가할 수 있습니다. 정상 안내만 생략하며 오류와 보호 정책은 그대로 유지됩니다.
+
 ## 5. 첫 로그인과 오류 대응
 
 각 CLI는 먼저 보호 상태에서 로그인해 보세요. 브라우저 자동 실행이 안 되면 표시된 인증 URL을 Windows 브라우저에서 직접 열고, 코드는 공유하지 마세요.

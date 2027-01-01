@@ -134,6 +134,8 @@ Stop commands terminate all matching protected CLI sessions, or only the specifi
 
 For nested calls to another provider from the WSL Linux shell, explicitly use `source ~/.local/share/ai-privacy-filter/enable-filter-path.sh --cross-provider`. For a single PowerShell launch, pass `-Action run -Provider claude -ArgumentList @('--privacy-cross-provider')`. This option combines the three ordinary API allowlists, broadening the provider boundary while keeping analytics and unlisted routes blocked.
 
+In WSL Bash/Zsh startup files, `--quiet` may be added to suppress successful activation notices only. Errors and the protection policy are unchanged.
+
 ## 5. First sign-in and troubleshooting
 
 Try signing in under protection first. If the browser does not open automatically, open the displayed authentication URL manually in the Windows browser; never share the code.
