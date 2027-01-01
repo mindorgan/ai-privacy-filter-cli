@@ -8,6 +8,8 @@ Claude Code, OpenAI Codex, Google Antigravity CLI의 HTTPS 요청을 기본 차�
 
 [Mac VM 상세 안내](macos_vm/README.md)
 
+PATH를 활성화하면 `claude0`, `codex0`, `agy0`도 함께 생성됩니다. 이 이름은 호스트에 별도로 설치된 원본 CLI를 직접 실행하며 **개인정보 필터나 VM을 적용하지 않습니다**. 보호 실행은 계속 `claude`, `codex`, `agy`를 사용하세요. 기존 보호 부모 안에서는 0 명령이 거부됩니다. Mac에서 원본 CLI가 설치되어 있지 않다면 별도 설치가 필요합니다.
+
 ## 지원 OS
 
 | OS | 격리 방식 | 검증 상태 |

@@ -35,7 +35,7 @@ _aipf_enable_path() {
         return 1
     fi
     hash -r 2>/dev/null || true
-    for cmd in claude codex agy; do
+    for cmd in claude codex agy claude0 codex0 agy0 antigravity0; do
         found=$(command -v "$cmd" 2>/dev/null) || found=''
         if [ "$found" != "$shim/$cmd" ]; then
             printf '%s\n' "Refusing partial PATH activation: $cmd is shadowed by an alias or function. Check command -v $cmd and remove the shadowing definition first." >&2
