@@ -10,7 +10,7 @@ Ein lokaler Netzwerkfilter für Claude Code, OpenAI Codex und Google Antigravity
 |---|---|---|
 | macOS | Prozessbezogene Isolierung mit sandbox-exec | Lokaler Proxy und direkte TCP-/UDP-Blockierung geprüft; sechs parallele Selbsttests und synthetische verschachtelte Aufrufe bestanden |
 | Linux | bubblewrap-Netzwerk-Namensraum + privater UNIX-Socket-Relay | Unter Arch Linux haben sechs parallele Netzwerk-Selbsttests und synthetische verschachtelte Aufrufe bestanden. Eine tatsächliche Modellunterhaltung ist noch nicht bestätigt. |
-| Windows | Linux-CLI unter WSL2 | PowerShell-Wrapper und Argumentübergabe getestet; Praxistest unter WSL2 steht noch aus |
+| Windows | Linux-CLI unter WSL2 | Ubuntu-WSL2-Installation und Isolationsprüfung bestanden; Nutzer meldet erfolgreiche Gespräche mit allen drei CLI (Anmeldegrenzen siehe Windows-Anleitung) |
 
 Native Windows-Programme werden nicht unterstützt. Die Anleitung zur Nutzung mit WSL2 findet sich unter [Windows-Installation](../windows/README.de.md). Scheitert die Isolierungs- oder Proxyprüfung, wird die CLI **nicht** ungeschützt gestartet.
 
@@ -19,7 +19,7 @@ Native Windows-Programme werden nicht unterstützt. Die Anleitung zur Nutzung mi
 - Python 3.9+, curl, uv/uvx. Der Proxy stellt über uvx Python 3.12 und mitmproxy 12.3.2 bereit. Beim ersten Start werden gegebenenfalls Abhängigkeiten heruntergeladen.
 - macOS: sandbox-exec (vom Betriebssystem bereitgestellt; ist es nicht verfügbar oder funktionsfähig, wird der Start verweigert).
 - Linux/WSL2: aktuelles bubblewrap (bwrap, mit Unterstützung für `--disable-userns`) und ein Kernel, der unprivilegierte User-Namespaces zulässt. Verhindert die Richtlinie der Linux-Distribution dies, wird auch der geschützte Start abgebrochen.
-- Die offizielle CLI des gewünschten Anbieters **für das jeweilige Betriebssystem** installieren und sich vorab anmelden. Aus macOS kopierte Programme, Anmeldetoken oder Sitzungen werden nicht verwendet. Einzelne Anmelde-, erneute Anmelde- oder Update-Anfragen können im geschützten Modus abgewiesen werden.
+- Die offizielle CLI des gewünschten Anbieters **für das jeweilige Betriebssystem** installieren; die Anmeldung zuerst geschützt versuchen. Aus macOS kopierte Programme, Anmeldetoken oder Sitzungen werden nicht verwendet. Einzelne Anmelde-, erneute Anmelde- oder Update-Anfragen können im geschützten Modus abgewiesen werden.
 
 ## Installation
 
@@ -78,9 +78,13 @@ claude-filtered
 claude-filtered --resume
 codex-filtered
 codex-filtered resume --last
-antigravity-filtered
-antigravity-filtered -c
+agy-filtered
+agy-filtered -c
 ```
+
+Der bisherige Befehl `antigravity-filtered` bleibt als Alias mit identischem Schutz erhalten. Auch `agy-filter-log` und `agy-filter-stop` sind verfügbar.
+
+Zuerst die geschützte Anmeldung versuchen. Die zwei Claude-Verbindungsprüfungen per GET sind nun standardmäßig ohne Query und Body erlaubt. Die geschützte Codex-Gerätecode-Anmeldung blieb im Windows-Test offen; normale Anmeldung und danach geschützter Chat funktionierten. Siehe [Erstanmeldung und Fehlerbehebung](../windows/README.de.md#5-erstanmeldung-und-fehlerbehebung).
 
 Die Skripte `scripts/start-claude.sh`, `scripts/start-codex.sh` und `scripts/start-antigravity.sh` sind verfügbar. Beim Aufruf über einen absoluten Pfad außerhalb des Filterordners bleibt das aktuelle Arbeitsverzeichnis erhalten. Die ursprünglichen Programme `claude`, `codex` und `agy` werden nicht verändert. Standardmäßig sind die normalen Befehle nicht durch den Filter geschützt; mit der optionalen PATH-Aktivierung unten lassen sich die vertrauten Befehlsnamen über den Filter ausführen.
 

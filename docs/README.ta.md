@@ -4,7 +4,7 @@
 
 Claude Code, OpenAI Codex, Google Antigravity CLI ஆகியவற்றின் HTTPS கோரிக்கைகளை இயல்பாகவே மறுத்து (default deny), மாடல் மற்றும் API செயல்பாடுகளுக்குத் தேவையான பாதைகளை மட்டுமே அனுமதிக்கும் ஒரு உள்ளூர் வடிகட்டி (local filter). டெஸ்க்டாப் மற்றும் இணையச் செயலிகள் பாதுகாக்கப்படுவதில்லை.
 
-macOS மற்றும் Arch Linux ஆகிய இரண்டிலும் ஆறு ஒரேநேர proxy/network isolation self-tests மற்றும் synthetic nested CLI அழைப்புகள் வெற்றியடைந்தன. உண்மையான மாதிரி உரையாடல் அல்லது Windows WSL2 இயக்கம் இன்னும் சரிபார்க்கப்படவில்லை.
+macOS மற்றும் Arch Linux ஆகிய இரண்டிலும் ஆறு ஒரேநேர proxy/network isolation self-tests மற்றும் synthetic nested CLI அழைப்புகள் வெற்றியடைந்தன. Windows Ubuntu WSL2-இல் மூன்று CLI-களில் உரையாடல் வெற்றியடைந்ததாக பயனர் தெரிவித்தார்; login வரம்புகள் கீழே உள்ளன.
 
 ## ஆதரிக்கப்படும் இயக்க முறைமைகள்
 
@@ -12,7 +12,7 @@ macOS மற்றும் Arch Linux ஆகிய இரண்டிலும�
 |---|---|---|
 | macOS | ஒவ்வொரு process-க்கும் sandbox-exec | உள்ளூர் proxy, நேரடி TCP/UDP இணைப்புத் தடை, மூன்று CLI-களையும் (version) இயக்குதல் ஆகியவை சரிபார்க்கப்பட்டன |
 | Linux | bubblewrap network namespace + தனிப்பட்ட UNIX socket relay | Arch Linux-இல் மூன்று வழங்குநர்களுக்குமான proxy மற்றும் network isolation சுயசோதனைகள் வெற்றியடைந்தன; உண்மையான மாடல் உரையாடல் இன்னும் உறுதிப்படுத்தப்படவில்லை. நிறுவன நிர்வாக அமைப்புகளுக்கான கோரிக்கைகளையும் அனுமதிக்கும் வகையில் திருத்தப்பட்டுள்ளது |
-| Windows | WSL2-இல் Linux CLI இயக்குதல் | PowerShell wrapper/argument handling சோதிக்கப்பட்டது; உண்மையான WSL2 சூழலில் இன்னும் சரிபார்க்க வேண்டும் |
+| Windows | WSL2-இல் Linux CLI இயக்குதல் | Ubuntu WSL2 நிறுவல் மற்றும் isolation சோதனை வெற்றி; மூன்று CLI-களிலும் உரையாடல் வெற்றியென பயனர் தெரிவித்தார் (முதல் login வரம்புகள் Windows வழிகாட்டியில்) |
 
 Windows-க்கான native executable-கள் ஆதரிக்கப்படவில்லை. WSL2 வழியாகப் பயன்படுத்த [Windows நிறுவல் வழிகாட்டியைப்](../windows/README.ta.md) பார்க்கவும். தனிமைப்படுத்தல் அல்லது proxy சோதனை தோல்வியடைந்தால், பாதுகாப்பற்ற CLI-ஐ மாற்றாகத் தானாக இயக்காது.
 
@@ -21,7 +21,7 @@ Windows-க்கான native executable-கள் ஆதரிக்கப்�
 - Python 3.9+, curl, uv/uvx. Proxy-க்குத் தேவையான Python 3.12 மற்றும் mitmproxy 12.3.2 ஆகியவற்றை uvx அமைக்கும். முதல் முறை இயக்கும்போது தேவையான software dependencies பதிவிறக்கப்படலாம்.
 - macOS: sandbox-exec (OS வழங்கும் கருவி; இது இல்லாவிட்டாலோ வேலை செய்யாவிட்டாலோ இயக்கம் மறுக்கப்படும்).
 - Linux/WSL2: சமீபத்திய bubblewrap (bwrap; `--disable-userns` ஆதரவு தேவை), சிறப்பு நிர்வாக அனுமதி இல்லாத பயனர்களுக்கான user namespaces-ஐ அனுமதிக்கும் kernel. Linux distribution-ன் கொள்கை இதை மறுத்தால் பாதுகாப்புடன் CLI இயக்கப்படாது.
-- பயன்படுத்தவிருக்கும் அதிகாரப்பூர்வ CLI-ஐ **அந்தந்த இயக்க முறைமையிலேயே** நிறுவி முன்கூட்டியே உள்நுழையவும். Mac-லிருந்து நகலெடுத்த executable, authentication token அல்லது session-ஐ பயன்படுத்த வேண்டாம். பாதுகாப்பு முறையில் உள்நுழைவு, மீண்டும் உள்நுழைவு அல்லது update சம்பந்தப்பட்ட சில கோரிக்கைகள் மறுக்கப்படலாம்.
+- பயன்படுத்தவிருக்கும் அதிகாரப்பூர்வ CLI-ஐ **அந்தந்த இயக்க முறைமையிலேயே** நிறுவவும்; முதலில் பாதுகாப்புடன் உள்நுழைய முயலவும். Mac-லிருந்து நகலெடுத்த executable, authentication token அல்லது session-ஐ பயன்படுத்த வேண்டாம். பாதுகாப்பு முறையில் உள்நுழைவு, மீண்டும் உள்நுழைவு அல்லது update சம்பந்தப்பட்ட சில கோரிக்கைகள் மறுக்கப்படலாம்.
 
 ## நிறுவல்
 
@@ -80,9 +80,13 @@ claude-filtered
 claude-filtered --resume
 codex-filtered
 codex-filtered resume --last
-antigravity-filtered
-antigravity-filtered -c
+agy-filtered
+agy-filtered -c
 ```
+
+முந்தைய `antigravity-filtered` அதே பாதுகாப்புடன் alias ஆகத் தொடர்ந்து செயல்படும். `agy-filter-log`, `agy-filter-stop` ஆகியவையும் கிடைக்கும்.
+
+முதலில் filter உடன் login முயலவும். Claude-ன் இணைப்பு சோதனைக்கான இரண்டு GET பாதைகள் இப்பதிப்பில் query அல்லது body இல்லாமல் இயல்பாக அனுமதிக்கப்படுகின்றன. Windows சோதனையில் Codex Device Code login filter உடன் முடியவில்லை; சாதாரண login-க்குப் பின் பாதுகாக்கப்பட்ட உரையாடல் வெற்றியடைந்தது. [முதல் login மற்றும் பிழைத் தீர்வு](../windows/README.ta.md) பார்க்கவும்.
 
 ஏற்கெனவே உள்ள `scripts/start-claude.sh`, `scripts/start-codex.sh`, `scripts/start-antigravity.sh` script-களையும் பயன்படுத்தலாம். Filter folder-க்கு வெளியில் இருந்து முழுமையான பாதையைக் (absolute path) கொண்டு இயக்கினாலும் தற்போதைய working directory மாறாது. வழக்கமான `claude`, `codex`, `agy` executable-கள் மாற்றப்படவில்லை; இயல்பாக அவற்றை நேரடியாக இயக்கினால் filter செயல்படாது.
 

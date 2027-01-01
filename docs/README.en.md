@@ -10,7 +10,7 @@ A local HTTPS filter for Claude Code, OpenAI Codex, and Google Antigravity CLI. 
 |---|---|---|
 | macOS | Per-process `sandbox-exec` | Local proxy and direct TCP/UDP blocking tests passed; six concurrent self-checks and synthetic nested CLI launches passed |
 | Linux | bubblewrap network namespace and private UNIX socket relay | Six concurrent proxy/isolation self-tests and synthetic nested calls passed on Arch Linux; live model conversations have not yet been verified |
-| Windows | Linux CLIs running inside WSL2 | PowerShell wrapper and argument handling tested; actual WSL2 testing still required |
+| Windows | Linux CLIs running inside WSL2 | Ubuntu WSL2 install and isolation checks passed; user reported successful chats with all three CLIs (see initial sign-in limitations) |
 
 Native Windows executables are not supported. See the [Windows installation guide](../windows/README.en.md) for the WSL2 approach. If network isolation or proxy checks fail, the launcher will not fall back to an unprotected CLI.
 
@@ -19,7 +19,7 @@ Native Windows executables are not supported. See the [Windows installation guid
 - Python 3.9+, curl, uv/uvx. The proxy uses uvx to prepare Python 3.12 and mitmproxy 12.3.2. Dependencies may be downloaded on first launch.
 - macOS: `sandbox-exec` (provided by the OS; launch is refused if it is removed or does not work).
 - Linux/WSL2: a recent version of bubblewrap (`bwrap`, with `--disable-userns` support) and a kernel that allows unprivileged user namespaces. Protected launch is also refused if the distribution's policy prevents this.
-- Install the official CLI you want to use **on the target operating system** and sign in beforehand. Do not use Mac executables, authentication tokens, or sessions copied from another machine. Some authentication, sign-in, or update requests may be blocked in protected mode.
+- Install the official CLI you want to use **on the target operating system** before using the filter; try signing in under protection first. Do not use Mac executables, authentication tokens, or sessions copied from another machine. Some authentication, sign-in, or update requests may be blocked in protected mode.
 
 ## Installation
 
@@ -74,9 +74,13 @@ claude-filtered
 claude-filtered --resume
 codex-filtered
 codex-filtered resume --last
-antigravity-filtered
-antigravity-filtered -c
+agy-filtered
+agy-filtered -c
 ```
+
+The existing `antigravity-filtered` remains a compatibility alias with identical protection. `agy-filter-log` and `agy-filter-stop` are also available.
+
+Try protected sign-in first. The two Claude connectivity GET routes are allowed by default without query or body in this version. Protected Codex Device Code sign-in did not complete in the Windows trial; ordinary sign-in followed by protected chat worked. See [first sign-in and troubleshooting](../windows/README.en.md#5-first-sign-in-and-troubleshooting).
 
 The original launcher scripts are also available: `scripts/start-claude.sh`, `scripts/start-codex.sh`, and `scripts/start-antigravity.sh`. If you are outside the filter directory, run the scripts with an absolute path to preserve your current working directory. By default, the regular `claude`, `codex`, and `agy` commands remain unchanged and are not protected by the filter. You can explicitly opt in to routing these commands through the filter using the PATH wrappers below.
 
