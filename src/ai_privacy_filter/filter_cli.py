@@ -834,6 +834,15 @@ def main(argv=None):
         if action=="route":
             from ai_privacy_filter.route_exceptions import cli
             return cli(args)
+        if sys.platform == "darwin" and action in ("run","check","status","stop","logs"):
+            adapter=PACKAGE.parents[1]/"macos_vm/admin.py"
+            active=adapter.parent/"build/persistent/endpoint.json"
+            # Status/stop of a dormant VM still support the previous local
+            # registry for migration and cleanup. Never launch a native CLI.
+            if action in ("run","check","logs") or active.exists():
+                if not adapter.is_file():
+                    raise FilterError("macOS VM backend missing; reinstall the source distribution. No native fallback.")
+                return subprocess.call([sys.executable,"-I","-B",str(adapter),action,*args])
         provider=args.pop(0) if args else ("all" if action in ("stop","status") else "")
         supported()
         if action=="stop" and provider=="all" and not args:
