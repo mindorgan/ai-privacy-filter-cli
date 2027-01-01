@@ -11,6 +11,7 @@ LINKS={
  'claude-filtered':'claude-filtered.py','codex-filtered':'codex-filtered.py','antigravity-filtered':'antigravity-filtered.py',
  'claude-filter-log':'filter-log.py','codex-filter-log':'codex-filter-log.py','antigravity-filter-log':'antigravity-filter-log.py',
  'claude-filter-stop':'stop-filter.py','codex-filter-stop':'stop-codex-filter.py','antigravity-filter-stop':'stop-antigravity-filter.py',
+ 'agy-filtered':'antigravity-filtered.py','agy-filter-log':'antigravity-filter-log.py','agy-filter-stop':'stop-antigravity-filter.py',
 }
 # ZIP extraction and some web uploads discard POSIX execute bits. Restore
 # only these known public entry points, never modules, runtime or user files.

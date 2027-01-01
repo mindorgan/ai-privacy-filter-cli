@@ -9,6 +9,9 @@ ALIASES={
     **{f'{p}-filtered': ['run',p] for p in ('claude','codex','antigravity')},
     **{f'{p}-filter-log': ['logs',p] for p in ('claude','codex','antigravity')},
     **{f'{p}-filter-stop': ['stop',p] for p in ('claude','codex','antigravity')},
+    'agy-filtered': ['run','antigravity'],
+    'agy-filter-log': ['logs','antigravity'],
+    'agy-filter-stop': ['stop','antigravity'],
 }
 if __name__=='__main__':
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))

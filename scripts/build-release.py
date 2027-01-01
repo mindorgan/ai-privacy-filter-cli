@@ -16,7 +16,7 @@ FILES=(
 )
 def main():
     dist=BASE/'dist';dist.mkdir(exist_ok=True)
-    out=dist/'ai-privacy-filter-cli-v1.8.zip';tmp=out.with_suffix('.tmp')
+    out=dist/'ai-privacy-filter-cli-v1.8.1.zip';tmp=out.with_suffix('.tmp')
     with ZipFile(tmp,'w',compression=ZIP_DEFLATED) as archive:
         for name in FILES:
             source=BASE/name
