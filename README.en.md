@@ -165,7 +165,7 @@ Network socket tests require loopback access. They do not send user data or cred
 
 ## Distribution
 
-`dist/ai-privacy-filter-cli-v1.6.zip` is a portable ZIP containing only explicitly selected project sources, tests, installation guides, and Windows wrappers. It excludes logs, runtime state, certificates, keys, user settings, and client executables. After extracting the ZIP on a target computer, install the official provider CLI and dependencies for that operating system separately.
+`dist/ai-privacy-filter-cli-v1.7.zip` is a portable ZIP containing only explicitly selected project sources, tests, installation guides, and Windows wrappers. It excludes logs, runtime state, certificates, keys, user settings, and client executables. After extracting the ZIP on a target computer, install the official provider CLI and dependencies for that operating system separately.
 
 References: [Claude Code configuration](https://code.claude.com/docs/en/env-vars), [OpenAI Codex configuration](https://learn.chatgpt.com/docs/config-file/config-advanced), [mitmproxy](https://docs.mitmproxy.org/stable/), [bubblewrap](https://github.com/containers/bubblewrap), [WSL installation](https://learn.microsoft.com/windows/wsl/install).
 
@@ -201,6 +201,26 @@ ai-privacy-filter mcp remove https://mcp.example.org/mcp --tool lookup
 ai-privacy-filter mcp remove https://mcp.example.org/mcp
 ```
 
-Replace the example URL and exact tool names with your trusted server's values. `add` without `--tool` enables only narrow initialization and catalog discovery (no tool execution). `test` is offline and does not contact the server or prove compatibility. Review sanitized blocked logs to identify endpoints; never copy credentials, query strings or private data into rules. The private rule file is `~/.config/ai-privacy-filter/mcp.json`; never distribute it. Rules apply across the three providers (including nested/cross-provider launches) and are snapshotted when each top-level protected session starts. Stop/restart existing sessions after any edit, especially revocations.
+Replace the example URL and exact tool names with your trusted server's values. `add` without `--tool` enables only narrow initialization and catalog discovery (no tool execution). `test` is offline and does not contact the server or prove compatibility. Review sanitized blocked logs to identify endpoints; never copy credentials, query strings or private data into rules. The private rule file is `~/.ai-privacy-filter-rules/mcp.json`; never distribute it. Rules apply across the three providers (including nested/cross-provider launches) and are snapshotted when each top-level protected session starts. Stop/restart existing sessions after any edit, especially revocations.
 
 **Warning:** approved tool calls send their arguments to the chosen external server. The tool may read or change remote data and is only as trustworthy as that server. A tool-name allowlist does not sanitize arguments or responses. Exact HTTPS paths only, no wildcard, IP, private network, query, redirect allowance, or built-in vendor domain. Vendor-hosted tool execution and telemetry remain blocked. OAuth discovery/login, legacy SSE transports, resource reads, prompts/get, arbitrary MCP methods, pagination and richer capability negotiation are not supported. The client must support the proxy and already have usable authentication; authentication headers are not logged or saved by this filter. Some clients/servers will not work under these restrictions.
+
+## Manual approval for additional HTTPS routes
+
+Run `mcp add/remove` or `route add/remove` yourself in a separate normal interactive terminal. Review the exact URL, tool/method and warning, then type `APPROVE`. Noninteractive and protected-agent changes are refused; no `--yes` exists. An agent may suggest a command but cannot approve it. `list` and `test` remain read-only and offline. Restart all existing sessions after changes. Rules are shared across providers, including nested calls.
+
+If narrow MCP rules are insufficient, first review sanitized blocked logs and official documentation. An exact route override allows arbitrary headers and up to 1 MiB of request body to that route, even if normally blocked as telemetry. This is a high-risk exception, not a privacy guarantee. Example addresses:
+
+```sh
+ai-privacy-filter route add POST https://mcp.example.org/required-endpoint
+ai-privacy-filter route add GET https://mcp.example.org/required-callback --allow-query
+ai-privacy-filter route list
+ai-privacy-filter route test POST https://mcp.example.org/required-endpoint
+ai-privacy-filter route remove POST https://mcp.example.org/required-endpoint
+```
+
+Queries are denied by default. `--allow-query` explicitly permits any bounded query on that exact method/path, potentially carrying secrets. Query values are not stored or logged. No wildcard, private network, direct connection, raw TCP/UDP or WebSocket upgrade. Approved SSE responses can stream; full OAuth/legacy SSE workflows are not guaranteed. Approve each required route separately after review. CLI remote/cloud restrictions are unchanged. `~/.ai-privacy-filter-rules/routes.json` is private, defaults empty, and is never distributed.
+
+Each session uses a fixed snapshot. macOS seatbelt and Linux read-only mounts protect the rule directory, filter source and snapshot from protected descendants even if scope variables are removed. Linux relay runtime directories remain writable. TTY confirmation is not human authentication: unprotected same-user processes can modify files or simulate input; this is not a complete sandbox against malicious local code or host IPC. Review `mcp list` and `route list` yourself. The filter does not validate the arbitrary content of an approved tool or route.
+
+Upgrade note: previous v1.6 `~/.config/ai-privacy-filter/mcp.json` is left intact but not loaded. Review and re-approve any desired rules via `mcp add`; the direct-home directory avoids a writable intermediate config parent. On Linux a writable ancestor or alternate filesystem alias, pre-existing hardlink, or host IPC can weaken protections; do not treat the guard as a hostile-code sandbox.

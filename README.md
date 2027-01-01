@@ -167,7 +167,7 @@ python3 policy.py POST https://api.openai.com/v1/responses
 
 ## 배포
 
-`dist/ai-privacy-filter-cli-v1.6.zip`은 명시적으로 선택된 프로젝트 소스, 테스트, 설치 안내, Windows 래퍼만 포함하는 이식용 ZIP입니다. 로그, 실행 상태, 인증서, 키, 사용자 설정, 클라이언트 바이너리는 포함하지 않습니다. 압축을 푼 대상 컴퓨터에서 해당 OS의 공식 CLI와 의존성을 별도로 설치하세요.
+`dist/ai-privacy-filter-cli-v1.7.zip`은 명시적으로 선택된 프로젝트 소스, 테스트, 설치 안내, Windows 래퍼만 포함하는 이식용 ZIP입니다. 로그, 실행 상태, 인증서, 키, 사용자 설정, 클라이언트 바이너리는 포함하지 않습니다. 압축을 푼 대상 컴퓨터에서 해당 OS의 공식 CLI와 의존성을 별도로 설치하세요.
 
 참고: [Claude Code 설정](https://code.claude.com/docs/en/env-vars), [OpenAI Codex 설정](https://learn.chatgpt.com/docs/config-file/config-advanced), [mitmproxy](https://docs.mitmproxy.org/stable/), [bubblewrap](https://github.com/containers/bubblewrap), [WSL 설치](https://learn.microsoft.com/windows/wsl/install).
 
@@ -203,6 +203,26 @@ ai-privacy-filter mcp remove https://mcp.example.org/mcp --tool lookup
 ai-privacy-filter mcp remove https://mcp.example.org/mcp
 ```
 
-`--tool` 없이 추가하면 초기화와 제한된 목록 조회만 허용합니다. `test`는 실제 서버 접속 없는 오프라인 규칙 검사입니다. 차단 로그에서 목적지를 확인하되 인증정보, 쿼리 또는 개인정보를 규칙에 넣지 마세요. 개인 설정 파일은 `~/.config/ai-privacy-filter/mcp.json`이며 배포하지 않습니다. 규칙은 세 공급자(중첩/교차 호출 포함)에 적용되고 최상위 보호 세션이 시작될 때 고정됩니다. 변경·삭제 후 기존 세션을 재시작해야 합니다.
+`--tool` 없이 추가하면 초기화와 제한된 목록 조회만 허용합니다. `test`는 실제 서버 접속 없는 오프라인 규칙 검사입니다. 차단 로그에서 목적지를 확인하되 인증정보, 쿼리 또는 개인정보를 규칙에 넣지 마세요. 개인 설정 파일은 `~/.ai-privacy-filter-rules/mcp.json`이며 배포하지 않습니다. 규칙은 세 공급자(중첩/교차 호출 포함)에 적용되고 최상위 보호 세션이 시작될 때 고정됩니다. 변경·삭제 후 기존 세션을 재시작해야 합니다.
 
 **주의:** 허용 도구의 인자는 외부 서버에 전송되고 도구가 원격 데이터를 읽거나 수정할 수 있습니다. 도구 이름 제한은 인자나 응답의 내용을 정제하지 않습니다. 정확한 HTTPS 경로만 지원하고 와일드카드, IP, 사설망, 쿼리, 리디렉션 예외, 공급자 도메인은 허용하지 않습니다. 공급자의 내장 MCP 도구 실행과 텔레메트리는 계속 차단합니다. OAuth 검색/로그인, 기존 SSE 전송, 리소스 읽기, prompts/get, 기타 MCP 메서드, 페이지네이션 및 확장 기능 협상은 지원하지 않습니다. 클라이언트가 프록시를 지원하고 인증이 미리 되어 있어야 하며, 인증 헤더는 필터에서 저장하거나 기록하지 않습니다. 일부 조합은 작동하지 않을 수 있습니다.
+
+## 추가 HTTPS 경로 수동 승인
+
+`mcp add/remove`와 `route add/remove`는 사용자가 별도의 일반 대화형 터미널에서 직접 실행하세요. 정확한 URL, 도구/메서드와 경고를 검토한 후 `APPROVE`를 입력합니다. 비대화형 실행 및 보호된 에이전트의 변경은 거부하며 `--yes`는 없습니다. 에이전트는 명령을 제안할 수 있지만 대신 승인할 수 없습니다. `list`와 `test`는 읽기 전용 오프라인 검사입니다. 변경 후 기존 세션을 모두 재시작하세요. 규칙은 중첩 호출을 포함해 모든 공급자에 공통 적용됩니다.
+
+MCP 선택 허용만으로 부족하다면 먼저 차단 로그와 공식 문서를 확인하세요. 경로 예외는 원래 텔레메트리로 차단된 경우에도 해당 경로에 임의 헤더와 최대 1MiB의 요청 본문을 전송하도록 허용합니다. 위험한 예외이며 개인정보 보호를 보장하지 않습니다. 아래는 예시 주소입니다.
+
+```sh
+ai-privacy-filter route add POST https://mcp.example.org/required-endpoint
+ai-privacy-filter route add GET https://mcp.example.org/required-callback --allow-query
+ai-privacy-filter route list
+ai-privacy-filter route test POST https://mcp.example.org/required-endpoint
+ai-privacy-filter route remove POST https://mcp.example.org/required-endpoint
+```
+
+쿼리는 기본 차단합니다. `--allow-query`는 정확한 메서드/경로에 제한된 길이의 임의 쿼리를 허용하므로 비밀정보가 전송될 수 있습니다. 쿼리 값은 저장하거나 기록하지 않습니다. 와일드카드, 사설망, 직접 연결, raw TCP/UDP, WebSocket 업그레이드는 허용하지 않습니다. 승인된 SSE 응답은 스트리밍할 수 있으나 전체 OAuth/기존 SSE 연결이 동작한다는 보장은 없습니다. 필요한 경로만 개별 검토 후 승인하세요. CLI 원격 제어/클라우드 제한은 유지됩니다. `~/.ai-privacy-filter-rules/routes.json`은 개인 설정이며 기본 비어 있고 배포하지 않습니다.
+
+세션마다 고정 정책 사본을 사용합니다. macOS seatbelt와 Linux 읽기 전용 마운트는 환경 변수를 지워도 보호된 하위 프로세스의 설정 디렉터리, 필터 소스, 사본 변경을 제한합니다. Linux 릴레이 런타임 폴더는 쓰기가 필요합니다. TTY 확인은 사람의 신원 인증이 아닙니다. 보호되지 않은 동일 사용자 프로세스는 파일을 수정하거나 입력을 흉내 낼 수 있으므로 악성 로컬 코드/호스트 IPC까지 막는 완전한 샌드박스가 아닙니다. 직접 `mcp list`, `route list`를 점검하세요. 승인한 도구나 경로의 데이터 내용 자체는 검증하지 않습니다.
+
+업데이트: 기존 v1.6 `~/.config/ai-privacy-filter/mcp.json`은 그대로 두되 불러오지 않습니다. 필요한 규칙만 다시 `mcp add`로 검토·승인하세요. 홈 바로 아래 전용 디렉터리를 사용해 중간 설정 디렉터리 변경 위험을 줄였습니다. Linux에서 쓰기 가능한 상위 디렉터리나 다른 파일 경로 별칭, 이미 존재하는 하드링크, 호스트 IPC를 이용한 우회까지 막지는 못합니다.

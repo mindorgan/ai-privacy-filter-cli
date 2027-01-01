@@ -168,7 +168,7 @@ Für Netzwerk-Socket-Tests sind Loopback-Berechtigungen erforderlich. Es werden 
 
 ## Weitergabe
 
-`dist/ai-privacy-filter-cli-v1.6.zip` ist ein portables ZIP-Archiv. Es enthält nur die ausdrücklich ausgewählten Projektquellen, Tests, Installationsanleitungen und Windows-Wrapper. Protokolle, Laufzeitstatus, Zertifikate, Schlüssel, Benutzereinstellungen und CLI-Binärprogramme sind nicht enthalten. Nach dem Entpacken auf dem Zielgerät die offizielle Anbieter-CLI und ihre Abhängigkeiten für das jeweilige Betriebssystem separat installieren.
+`dist/ai-privacy-filter-cli-v1.7.zip` ist ein portables ZIP-Archiv. Es enthält nur die ausdrücklich ausgewählten Projektquellen, Tests, Installationsanleitungen und Windows-Wrapper. Protokolle, Laufzeitstatus, Zertifikate, Schlüssel, Benutzereinstellungen und CLI-Binärprogramme sind nicht enthalten. Nach dem Entpacken auf dem Zielgerät die offizielle Anbieter-CLI und ihre Abhängigkeiten für das jeweilige Betriebssystem separat installieren.
 
 Weitere Informationen: [Claude-Code-Einstellungen](https://code.claude.com/docs/en/env-vars), [OpenAI-Codex-Einstellungen](https://learn.chatgpt.com/docs/config-file/config-advanced), [mitmproxy](https://docs.mitmproxy.org/stable/), [bubblewrap](https://github.com/containers/bubblewrap), [WSL-Installation](https://learn.microsoft.com/windows/wsl/install).
 
@@ -204,6 +204,26 @@ ai-privacy-filter mcp remove https://mcp.example.org/mcp --tool lookup
 ai-privacy-filter mcp remove https://mcp.example.org/mcp
 ```
 
-Ohne `--tool` sind nur Initialisierung und eingeschränkte Katalogabfragen erlaubt. `test` prüft Regeln offline; keine Anfrage an den Server. Prüfe bereinigte Blockprotokolle; keine Zugangsdaten, Abfrageparameter oder persönlichen Daten in Regeln aufnehmen. Die private Datei `~/.config/ai-privacy-filter/mcp.json` wird nicht verteilt. Die Regeln gelten für alle drei Anbieter, auch bei verschachtelten Aufrufen; laufende Sitzungen müssen nach Änderungen neu gestartet werden.
+Ohne `--tool` sind nur Initialisierung und eingeschränkte Katalogabfragen erlaubt. `test` prüft Regeln offline; keine Anfrage an den Server. Prüfe bereinigte Blockprotokolle; keine Zugangsdaten, Abfrageparameter oder persönlichen Daten in Regeln aufnehmen. Die private Datei `~/.ai-privacy-filter-rules/mcp.json` wird nicht verteilt. Die Regeln gelten für alle drei Anbieter, auch bei verschachtelten Aufrufen; laufende Sitzungen müssen nach Änderungen neu gestartet werden.
 
 **Achtung:** Argumente zugelassener Tools werden an den externen Server gesendet. Tools können entfernte Daten lesen oder verändern; die Namensliste bereinigt weder Argumente noch Antworten. Nur exakte HTTPS-Pfade: keine Wildcards, IP-Adressen, privaten Netze, Query-Parameter, Umleitungsausnahmen oder Anbieterdomänen. Anbieterinterne Tool-Ausführung und Telemetrie bleiben gesperrt. OAuth-Erkennung/Anmeldung, altes SSE, Ressourcenlesen, prompts/get, sonstige MCP-Methoden, Pagination und erweiterte Fähigkeiten werden nicht unterstützt. Proxy-Unterstützung und vorhandene Authentifizierung sind notwendig; Authentifizierungsheader werden nicht gespeichert oder protokolliert. Manche Kombinationen funktionieren nicht.
+
+## Manuelle Freigabe weiterer HTTPS-Pfade
+
+`mcp add/remove` und `route add/remove` selbst in einem separaten normalen interaktiven Terminal ausführen. URL, Tools/Methode und Warnung prüfen; dann `APPROVE` eingeben. Nichtinteraktive Änderungen und Änderungen durch geschützte Agenten werden verweigert; kein `--yes`. Agenten dürfen Befehle vorschlagen, nicht selbst freigeben. `list` und `test` sind lesend und offline. Laufende Sitzungen neu starten. Regeln gelten für alle Anbieter, auch verschachtelt.
+
+Falls die enge MCP-Regel nicht genügt, zuerst bereinigte Protokolle und offizielle Dokumentation prüfen. Eine exakte Pfadausnahme erlaubt beliebige Header und bis zu 1 MiB Anfrageinhalt, auch für normalerweise gesperrte Telemetrie. Riskante Ausnahme, keine Datenschutzgarantie. Beispieladressen:
+
+```sh
+ai-privacy-filter route add POST https://mcp.example.org/required-endpoint
+ai-privacy-filter route add GET https://mcp.example.org/required-callback --allow-query
+ai-privacy-filter route list
+ai-privacy-filter route test POST https://mcp.example.org/required-endpoint
+ai-privacy-filter route remove POST https://mcp.example.org/required-endpoint
+```
+
+Query-Parameter sind standardmäßig gesperrt; `--allow-query` erlaubt beliebige begrenzte Werte für genau diese Methode und diesen Pfad, auch Geheimnisse. Werte werden nicht gespeichert oder protokolliert. Keine Wildcards, privaten Netze, direkten Verbindungen, raw TCP/UDP oder WebSocket-Upgrades. Genehmigte SSE-Antworten können streamen, vollständige OAuth-/alte SSE-Abläufe sind nicht garantiert. Nur benötigte Pfade einzeln prüfen. CLI-Remote-/Cloud-Beschränkungen bleiben unverändert. `~/.ai-privacy-filter-rules/routes.json` ist privat, zunächst leer und wird nicht verteilt.
+
+Jede Sitzung nutzt eine feste Kopie. macOS Seatbelt und schreibgeschützte Linux-Mounts schützen Konfiguration, Filterquellen und Kopie vor geschützten Unterprozessen auch ohne Umgebungsmarker; Relay-Laufzeitordner bleiben beschreibbar. Ein TTY ist keine menschliche Authentifizierung: ungeschützte Prozesse desselben Benutzers können Dateien ändern oder Eingaben simulieren. Keine vollständige Sandbox gegen feindlichen lokalen Code oder Host-IPC. `mcp list` und `route list` selbst prüfen. Inhalt genehmigter Anfragen wird nicht validiert.
+
+Upgrade: Die v1.6-Datei `~/.config/ai-privacy-filter/mcp.json` bleibt erhalten, wird aber nicht geladen. Gewünschte Regeln manuell mit `mcp add` erneut genehmigen. Das eigene Verzeichnis liegt direkt im Home. Beschreibbare übergeordnete Verzeichnisse, alternative Dateipfade, bestehende Hardlinks oder Host-IPC können Linux-Schutzmechanismen schwächen.

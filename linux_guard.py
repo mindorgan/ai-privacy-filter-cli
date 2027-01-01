@@ -14,6 +14,8 @@ from __future__ import annotations
 import configparser
 import contextlib
 import errno
+import json
+import tempfile
 import os
 from pathlib import Path
 import shutil
@@ -177,7 +179,7 @@ def _validate_wsl() -> None:
 
 
 def _namespace_command(bwrap: str, state: Path, helper: Path,
-                       socket_path: Path, port: int, command: list[str]) -> list[str]:
+                       socket_path: Path, port: int, command: list[str], protected=()) -> list[str]:
     cwd = Path.cwd().resolve()
     # A clean /run and /tmp hides common host IPC (systemd/D-Bus/Docker/WSL
     # interop sockets), without changing the host. Preserve the private
@@ -202,6 +204,15 @@ def _namespace_command(bwrap: str, state: Path, helper: Path,
 
     runtime = state / "xdg-runtime"
     runtime.mkdir(mode=0o700, exist_ok=True)
+    marker_dir=state/"guard-runtime"
+    marker_dir.mkdir(mode=0o700,exist_ok=True)
+    # Last mounts override the writable root/cwd binds. Keep only the two
+    # private runtime directories writable within otherwise read-only state.
+    for path in (*protected,state):
+        path=Path(path).resolve()
+        args.extend(["--ro-bind",str(path),str(path)])
+    for path in (runtime,marker_dir):
+        args.extend(["--bind",str(path),str(path)])
     for name in ("SSH_AUTH_SOCK", "DBUS_SESSION_BUS_ADDRESS", "WSL_INTEROP",
                  "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY"):
         args.extend(["--unsetenv", name])
@@ -213,7 +224,7 @@ def _namespace_command(bwrap: str, state: Path, helper: Path,
 
 
 @contextlib.contextmanager
-def guard(port: int, command: list[str], state: Path):
+def guard(port: int, command: list[str], state: Path, *, protected=()):
     """Yield guarded command; keep this context open until the child exits.
 
     Requires Linux with an installed bubblewrap that supports user namespaces
@@ -241,9 +252,22 @@ def guard(port: int, command: list[str], state: Path):
     server = _UnixRelay(str(socket_path), port)
     try:
         socket_path.chmod(0o600)
-        guarded_command = _namespace_command(bwrap, state, helper, socket_path, port, command)
-        with _serving(server):
-            yield guarded_command
+        canaries=[]
+        probe_dirs=[]
+        try:
+            for path in (*protected,state):
+                directory=Path(tempfile.mkdtemp(dir=path,prefix='.aipf-probe-dir-'));probe_dirs.append(directory)
+                with tempfile.NamedTemporaryFile(dir=directory,prefix='.aipf-probe-',delete=False) as f:
+                    f.write(b'unchanged');canaries.append(Path(f.name))
+            guarded_command = _namespace_command(bwrap, state, helper, socket_path, port, command, protected)
+            # Pass test paths to inner guard, not the protected application.
+            i=guarded_command.index("--")
+            guarded_command[i:i]=["--setenv","AI_FILTER_RO_CANARIES",json.dumps([str(p) for p in canaries])]
+            with _serving(server):
+                yield guarded_command
+        finally:
+            for d in probe_dirs:
+                shutil.rmtree(d,ignore_errors=True);shutil.rmtree(d.with_name(d.name+'-renamed'),ignore_errors=True)
     finally:
         server.server_close()
         socket_path.unlink(missing_ok=True)
@@ -295,11 +319,29 @@ def _inside(socket_path: str, port: int, namespace: str, command: list[str]) -> 
     try:
         with _serving(_LoopbackRelay(port, socket_path)):
             _verify_network(namespace, port)
+            canaries=json.loads(os.environ.pop("AI_FILTER_RO_CANARIES","[]"))
+            with tempfile.NamedTemporaryFile(dir=Path(socket_path).parent/'guard-runtime',delete=False) as f:
+                f.write(b'replacement'); replacement=Path(f.name)
+            try:
+                for raw in canaries:
+                    p=Path(raw)
+                    alias=replacement.with_name(p.name+'-alias')
+                    for operation in (lambda: p.write_text('bad'),lambda: os.replace(replacement,p),lambda: p.unlink(),lambda: p.with_name(p.name+'-new').write_text('bad'),
+                        lambda: os.symlink(replacement,p.with_name(p.name+'-symlink')),lambda: os.link(replacement,p.with_name(p.name+'-hardlink')),
+                        lambda: os.rename(p.parent,p.parent.with_name(p.parent.name+'-renamed')),lambda: os.link(p,alias)):
+                        try: operation()
+                        except OSError: pass
+                        else: raise GuardError('Filesystem confinement self-test failed.')
+                    if p.read_bytes()!=b'unchanged': raise GuardError('Filesystem confinement canary altered.')
+            finally:
+                replacement.unlink(missing_ok=True)
+                for raw in canaries: replacement.with_name(Path(raw).name+'-alias').unlink(missing_ok=True)
             # New child invocations can prove they inherited this exact
             # network namespace, rather than merely possessing parent env vars.
             state=Path(socket_path).parent
-            marker=state/"linux-network-namespace"
-            temporary=state/("linux-network-namespace."+str(os.getpid()))
+            marker_dir=state/"guard-runtime"
+            marker=marker_dir/"linux-network-namespace"
+            temporary=marker_dir/("linux-network-namespace."+str(os.getpid()))
             try:
                 with os.fdopen(os.open(temporary,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600),"w") as stream:
                     stream.write(os.readlink("/proc/self/ns/net"))

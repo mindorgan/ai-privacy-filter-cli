@@ -47,7 +47,8 @@ class ExternalMCPTests(unittest.TestCase):
         self.assertIsNone(self.scope.post(rpc('tools/list'),{'mcp-session-id':'different'}))
         self.assertIsNone(self.scope.post(rpc('tools/list'),dict(self.headers,**{'mcp-param-injected':'secret'})))
 
-    def test_local_rules_and_snapshot(self):
+    @mock.patch("external_mcp.confirm_manual")
+    def test_local_rules_and_snapshot(self, confirm):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'settings'/'mcp.json'
             self.assertEqual(cli(['add',URL,'--tool','search'],p),0)

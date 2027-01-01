@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from policy import host_allowed, decision
 from metadata_scope import MetadataScope, DIRECTORY_PATHS, MCP_PATH, MAX_POST, MAX_DIRECTORY_RESPONSE
 from external_mcp import ExternalScope, load as load_external_rules, MAX_RPC, public_address
+from route_exceptions import load as load_route_rules, RouteScope, MAX_BODY
 from mitmproxy import http
 from collections import Counter
 
@@ -123,6 +124,11 @@ class Filter:
             self.external=ExternalScope(load_external_rules(snapshot) if snapshot else {"version":1,"servers":{}})
         except Exception:
             self.external=ExternalScope({"version":1,"servers":{}})
+        try:
+            snapshot=os.environ.get("AI_FILTER_ROUTE_SNAPSHOT")
+            self.routes=RouteScope(load_route_rules(snapshot) if snapshot else {"version":1,"routes":[]})
+        except Exception:
+            self.routes=RouteScope({"version":1,"routes":[]})
         self.provider=os.environ.get('AI_FILTER_PROVIDER') or None
         self.audit = None
         token = os.environ.get('AI_FILTER_SESSION_ID', '')
@@ -214,14 +220,14 @@ class Filter:
         self.audit_block(flow,reason)
     def http_connect(self, flow):
         try:
-            if not (host_allowed(flow.request.host, flow.request.port, self.provider) or (flow.request.port==443 and flow.request.host in self.external.hosts)):
+            if not (host_allowed(flow.request.host, flow.request.port, self.provider) or (flow.request.port==443 and flow.request.host in (self.external.hosts|self.routes.hosts))):
                 self.blocked(flow, 'destination')
         except Exception:
             self.blocked(flow, 'policy-error')
     def server_connect(self, data):
         # Pin one globally routable address; preserve the original TLS SNI.
         host,port=data.server.address or (None,None)
-        if host in self.external.hosts:
+        if host in (self.external.hosts|self.routes.hosts):
             ip=public_address(host,port)
             if ip is None:
                 data.server.error="External MCP destination is not publicly routable."
@@ -230,6 +236,8 @@ class Filter:
             data.server.address=(ip,port)
 
     def _decision(self,req):
+        if self.routes.allowed(req.host,req.path,req.port,req.scheme,req.method):
+            return True,"explicit-route"
         if self.external.route(req.host,req.path,req.port,req.scheme,req.method):
             return True,"external-mcp"
         return decision(req.host,req.method,req.path,req.port,req.scheme,self.provider)
@@ -240,6 +248,12 @@ class Filter:
             allowed, reason=self._decision(req)
             if allowed and req.pretty_host.lower().rstrip('.') != req.host.lower().rstrip('.'):
                 allowed, reason = False, 'host-mismatch'
+            if allowed and reason=='explicit-route':
+                length=req.headers.get('content-length','0').strip()
+                if (req.headers.get('transfer-encoding') or req.headers.get('upgrade') or not re.fullmatch(r'[0-9]{1,7}',length) or int(length)>MAX_BODY
+                    or len(req.headers.fields)>128 or sum(len(k)+len(v) for k,v in req.headers.fields)>32768):
+                    allowed,reason=False,'explicit-route-framing'
+                else: req.stream=False
             if allowed and reason in ('catalog-readonly','metadata-post','mcp-control','external-mcp'):
                 # GET/DELETE are strictly bodyless. POST is buffered and limited
                 # to the reviewed metadata-only JSON envelope in request().
@@ -277,6 +291,10 @@ class Filter:
             allowed, reason=self._decision(req)
             if not allowed:
                 self.blocked(flow,reason)
+            elif reason == 'explicit-route':
+                if not isinstance(req.raw_content,bytes) or len(req.raw_content)>MAX_BODY:
+                    self.blocked(flow,'explicit-route-body')
+                else: flow.metadata['aipf_explicit_route']=True
             elif reason == 'catalog-readonly':
                 if req.raw_content != b'':
                     self.blocked(flow,'catalog-body')
@@ -318,6 +336,8 @@ class Filter:
         if self.provider == 'claude-remote':
             flow.response.stream = True
         try:
+            if flow.metadata.get('aipf_explicit_route') and flow.response.headers.get('content-type','').lower().startswith('text/event-stream'):
+                flow.response.stream=True
             ext_method=flow.metadata.get('aipf_external_mcp_method')
             if ext_method and 200<=flow.response.status_code<300:
                 req=flow.request

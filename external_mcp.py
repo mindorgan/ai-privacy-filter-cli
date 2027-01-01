@@ -6,6 +6,8 @@ import fcntl
 import ipaddress
 import json
 import os
+import pwd
+import sys
 from pathlib import Path
 import re
 import socket
@@ -14,7 +16,7 @@ import tempfile
 from urllib.parse import urlsplit
 from metadata_scope import MetadataScope, read_json, sha, OPAQUE_RE
 
-CONFIG = Path.home()/'.config'/'ai-privacy-filter'/'mcp.json'
+CONFIG = Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()/'.ai-privacy-filter-rules'/'mcp.json'
 MAX_CONFIG = 65536
 MAX_RPC = 262144
 MAX_ENDPOINTS = 32
@@ -62,32 +64,36 @@ def validate_config(obj):
     return {'version':1,'servers':result}
 
 def private_dir(path):
+    if path==CONFIG.parent and path.parent.is_symlink():
+        raise MCPError("MCP configuration parent must not be a symlink.")
     path.mkdir(mode=0o700, parents=True, exist_ok=True)
     st=path.lstat()
     if not stat.S_ISDIR(st.st_mode) or st.st_uid!=os.getuid() or stat.S_IMODE(st.st_mode)&0o077:
         raise MCPError('MCP settings directory must be private and user-owned.')
 
-def load(path=CONFIG):
+def read_private_json(path,default):
     path=Path(path)
     try:
         fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
     except FileNotFoundError:
-        return {'version':1,'servers':{}}
+        return default
     try:
         st=os.fstat(fd)
         if not stat.S_ISREG(st.st_mode) or st.st_uid!=os.getuid() or st.st_nlink!=1 or stat.S_IMODE(st.st_mode)&0o077 or st.st_size>MAX_CONFIG:
             raise MCPError('MCP settings must be a private user-owned regular file.')
         with os.fdopen(fd,'rb',closefd=False) as f:
             raw=f.read(MAX_CONFIG+1)
-        return validate_config(read_json(raw,MAX_CONFIG))
+        return read_json(raw,MAX_CONFIG)
     except (ValueError,TypeError,UnicodeError,RecursionError):
         raise MCPError('Invalid MCP settings file; refusing to allow external servers.') from None
     finally:
         os.close(fd)
 
-def save(obj,path=CONFIG):
+def load(path=CONFIG):
+    return validate_config(read_private_json(path,{"version":1,"servers":{}}))
+
+def save_private_json(obj,path):
     path=Path(path)
-    obj=validate_config(obj)
     private_dir(path.parent)
     data=json.dumps(obj,sort_keys=True,indent=2).encode()+b'\n'
     if len(data)>MAX_CONFIG: raise MCPError('MCP rule file too large.')
@@ -98,6 +104,27 @@ def save(obj,path=CONFIG):
         os.replace(tmp,path)
     finally:
         if os.path.exists(tmp): os.unlink(tmp)
+
+def save(obj,path=CONFIG):
+    save_private_json(validate_config(obj),path)
+
+def confirm_manual(action,detail,warning,path=CONFIG):
+    if os.environ.get("AI_PRIVACY_FILTER_PARENT") or os.environ.get("AI_FILTER_PROVIDER") or not (sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty()):
+        raise MCPError("Rule changes require you to run the command manually in a separate normal interactive terminal, outside a protected agent session.")
+    # TTY alone is not authority: a subprocess can allocate a pseudo-terminal.
+    # A protected process also inherits OS read-only mounts/seatbelt denial,
+    # even if it removed the parent environment marker.
+    try:
+        directory=Path(path).parent
+        private_dir(directory)
+        with tempfile.NamedTemporaryFile(dir=directory,prefix='.approval-probe-'):
+            pass
+    except (OSError,MCPError):
+        raise MCPError('Settings are read-only from this process; use a separate normal terminal.') from None
+    print(f"Review: {action}\n{detail}\n{warning}",file=sys.stderr)
+    try: answer=input("Type APPROVE exactly to confirm: ")
+    except (EOFError,KeyboardInterrupt): raise MCPError("Rule change cancelled.") from None
+    if answer!="APPROVE": raise MCPError("Rule change cancelled.")
 
 def public_address(host, port=443):
     """Resolve before connecting; fail if any candidate is not globally routable."""
@@ -200,8 +227,16 @@ def cli(args,path=CONFIG):
         allowed=url in servers and (opts.tool is None or opts.tool in servers[url])
         print(('ALLOW' if allowed else 'BLOCK')+' (offline rule check; no server contacted)')
         return 0 if allowed else 3
+    previous=servers.get(url)
+    if opts.action=='add':
+        proposed=sorted(set(previous or [])|set(opts.tool))
+        detail=url+"\nResulting allowed tools: "+(", ".join(proposed) if proposed else "(discovery only)")
+    else:
+        detail=url+"\nRemove: "+(", ".join(opts.tool) if opts.tool else "(entire endpoint and all tools)")
+    confirm_manual(opts.action+" external MCP rule",detail,"Approved tool arguments are sent to the external server; the server and permitted tools must be trusted." if opts.action=="add" else "Removing this rule is effective after restarting protected sessions.",path)
     with edit_lock(path):
         obj=load(path); servers=obj['servers']
+        if servers.get(url)!=previous: raise MCPError('Rules changed during review; run the command again.')
         if opts.action=='add':
             servers[url]=sorted(set(servers.get(url,[]))|set(opts.tool))
         else:

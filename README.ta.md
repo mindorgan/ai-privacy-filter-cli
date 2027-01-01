@@ -162,7 +162,7 @@ Network socket சோதனைகளுக்கு loopback-ஐ பயன்ப
 
 ## வெளியீட்டுப் பொதி
 
-`dist/ai-privacy-filter-cli-v1.6.zip` என்பது தேர்ந்தெடுக்கப்பட்ட project source files, tests, நிறுவல் வழிகாட்டிகள் மற்றும் Windows wrapper-களை மட்டுமே கொண்ட, வேறு கணினிக்கு எடுத்துச் செல்லக்கூடிய ZIP. Logs, இயக்க நிலை, certificates, keys, user settings, client binaries இதில் இல்லை. ZIP-ஐ பிரித்தெடுத்த பிறகு அந்தக் கணினியின் OS-க்கு உரிய அதிகாரப்பூர்வ CLI மற்றும் dependencies-ஐ தனியாக நிறுவவும்.
+`dist/ai-privacy-filter-cli-v1.7.zip` என்பது தேர்ந்தெடுக்கப்பட்ட project source files, tests, நிறுவல் வழிகாட்டிகள் மற்றும் Windows wrapper-களை மட்டுமே கொண்ட, வேறு கணினிக்கு எடுத்துச் செல்லக்கூடிய ZIP. Logs, இயக்க நிலை, certificates, keys, user settings, client binaries இதில் இல்லை. ZIP-ஐ பிரித்தெடுத்த பிறகு அந்தக் கணினியின் OS-க்கு உரிய அதிகாரப்பூர்வ CLI மற்றும் dependencies-ஐ தனியாக நிறுவவும்.
 
 கூடுதல் தகவலுக்கு: [Claude Code அமைப்புகள்](https://code.claude.com/docs/en/env-vars), [OpenAI Codex அமைப்புகள்](https://learn.chatgpt.com/docs/config-file/config-advanced), [mitmproxy](https://docs.mitmproxy.org/stable/), [bubblewrap](https://github.com/containers/bubblewrap), [WSL நிறுவல்](https://learn.microsoft.com/windows/wsl/install).
 
@@ -198,6 +198,26 @@ ai-privacy-filter mcp remove https://mcp.example.org/mcp --tool lookup
 ai-privacy-filter mcp remove https://mcp.example.org/mcp
 ```
 
-`--tool` இல்லாமல் சேர்த்தால் தொடக்கம் மற்றும் வரையறுக்கப்பட்ட பட்டியல் பார்வை மட்டுமே அனுமதிக்கப்படும். `test` இணையத்தை அணுகாமல் உள்ளூர் விதியை மட்டும் சோதிக்கும். மறைக்கப்பட்ட தடுப்புப் பதிவுகளைப் பார்க்கவும்; சான்றுகள், query அல்லது தனிப்பட்ட தகவல்களை விதிகளில் சேர்க்க வேண்டாம். தனிப்பட்ட `~/.config/ai-privacy-filter/mcp.json` கோப்பு வெளியிடப்படாது. விதிகள் மூன்று சேவைகளுக்கும், உள்ளமைந்த அழைப்புகளுக்கும் பொருந்தும்; மாற்றத்திற்குப் பிறகு பழைய அமர்வுகளை நிறுத்தி மீண்டும் தொடங்கவும்.
+`--tool` இல்லாமல் சேர்த்தால் தொடக்கம் மற்றும் வரையறுக்கப்பட்ட பட்டியல் பார்வை மட்டுமே அனுமதிக்கப்படும். `test` இணையத்தை அணுகாமல் உள்ளூர் விதியை மட்டும் சோதிக்கும். மறைக்கப்பட்ட தடுப்புப் பதிவுகளைப் பார்க்கவும்; சான்றுகள், query அல்லது தனிப்பட்ட தகவல்களை விதிகளில் சேர்க்க வேண்டாம். தனிப்பட்ட `~/.ai-privacy-filter-rules/mcp.json` கோப்பு வெளியிடப்படாது. விதிகள் மூன்று சேவைகளுக்கும், உள்ளமைந்த அழைப்புகளுக்கும் பொருந்தும்; மாற்றத்திற்குப் பிறகு பழைய அமர்வுகளை நிறுத்தி மீண்டும் தொடங்கவும்.
 
 **எச்சரிக்கை:** அனுமதிக்கப்பட்ட கருவியின் உள்ளீடுகள் வெளிப்புற சேவையகத்துக்கு அனுப்பப்படும்; கருவி தரவைப் படிக்கவோ மாற்றவோ முடியும். பெயர் பட்டியல் உள்ளீடு அல்லது பதிலைச் சுத்தப்படுத்தாது. சரியான HTTPS பாதை மட்டும்; wildcard, IP, தனியார் வலை, query, redirect விதிவிலக்கு அல்லது வழங்குநர் domain இல்லை. வழங்குநரின் உள்ளமைந்த கருவிச் செயல்பாடும் telemetry-யும் தொடர்ந்து தடுக்கப்படும். OAuth உள்நுழைவு, பழைய SSE, resource read, prompts/get, பிற MCP முறைகள், pagination மற்றும் விரிவான capability negotiation ஆதரிக்கப்படாது. ஏற்கெனவே அங்கீகாரம் பெற்ற, proxy ஆதரவுள்ள client தேவை. Authentication headers பதிவுசெய்யப்படுவதில்லை. சில இணைப்புகள் செயல்படாமல் போகலாம்.
+
+## கூடுதல் HTTPS பாதைகளுக்கு கைமுறை அனுமதி
+
+`mcp add/remove`, `route add/remove` கட்டளைகளைப் பயனர் தனியான interactive terminal-இல் இயக்க வேண்டும். URL, கருவி/முறை மற்றும் எச்சரிக்கையைப் படித்து `APPROVE` என உள்ளிடவும். Noninteractive மற்றும் பாதுகாக்கப்பட்ட agent மாற்றங்கள் மறுக்கப்படும்; `--yes` இல்லை. Agent கட்டளையைப் பரிந்துரைக்கலாம்; தானே அனுமதிக்கக் கூடாது. `list`, `test` உள்ளூர் read-only சோதனைகள். மாற்றத்திற்குப் பிறகு அனைத்து பழைய அமர்வுகளையும் மீண்டும் தொடங்கவும். விதிகள் எல்லா வழங்குநர்களுக்கும் பொருந்தும்.
+
+MCP விதி போதாதபோது தடுப்புப் பதிவுகளையும் அதிகாரப்பூர்வ ஆவணங்களையும் முதலில் சரிபார்க்கவும். சரியான பாதை விதிவிலக்கு, வழக்கமாகத் தடுக்கப்படும் telemetry உட்பட, எந்த header-ஐயும் 1 MiB வரை request body-யையும் அனுப்பலாம். இது ஆபத்தான விதிவிலக்கு; தனியுரிமை உத்தரவாதம் அல்ல. எடுத்துக்காட்டு முகவரிகள்:
+
+```sh
+ai-privacy-filter route add POST https://mcp.example.org/required-endpoint
+ai-privacy-filter route add GET https://mcp.example.org/required-callback --allow-query
+ai-privacy-filter route list
+ai-privacy-filter route test POST https://mcp.example.org/required-endpoint
+ai-privacy-filter route remove POST https://mcp.example.org/required-endpoint
+```
+
+Query இயல்பாகத் தடுக்கப்படும். `--allow-query` அந்த முறை/பாதையில் எந்த வரையறுக்கப்பட்ட query-யையும் அனுமதிக்கும்; ரகசியங்கள் அனுப்பப்படலாம். மதிப்புகள் சேமிக்கப்படவோ பதிவு செய்யப்படவோ இல்லை. Wildcard, தனியார் வலை, நேரடி இணைப்பு, raw TCP/UDP, WebSocket upgrade இல்லை. அனுமதிக்கப்பட்ட SSE பதில் stream ஆகலாம்; OAuth மற்றும் பழைய SSE முழுமையாக இயங்கும் உத்தரவாதம் இல்லை. தேவைப்படும் பாதையை மட்டும் தனியாக அனுமதிக்கவும். CLI remote/cloud கட்டுப்பாடுகள் மாறாது. தனிப்பட்ட `~/.ai-privacy-filter-rules/routes.json` முதலில் காலி; வெளியிடப்படாது.
+
+ஒவ்வொரு அமர்வும் நிலையான விதி நகலைப் பயன்படுத்தும். macOS Seatbelt, Linux read-only mounts சூழல் மாறிகளை நீக்கினாலும் அமைப்பு, filter source மற்றும் விதி நகலைப் பாதுகாக்கும்; Linux relay runtime கோப்பகங்கள் எழுதக்கூடியவை. TTY மனித அடையாளச் சான்றல்ல. அதே பயனரின் பாதுகாக்கப்படாத செயலி கோப்பை மாற்றவோ உள்ளீட்டை உருவகப்படுத்தவோ முடியும்; இது முழுமையான hostile-code sandbox அல்ல. `mcp list`, `route list` நீங்களே சரிபார்க்கவும். அனுமதிக்கப்பட்ட தரவு உள்ளடக்கம் சரிபார்க்கப்படாது.
+
+v1.6 `~/.config/ai-privacy-filter/mcp.json` கோப்பு பாதுகாக்கப்படும், ஆனால் புதிய விதியாக ஏற்றப்படாது. தேவைப்பட்ட விதிகளை `mcp add` மூலம் மீண்டும் அனுமதிக்கவும். எழுதக்கூடிய parent கோப்பகம், மாற்றுப் பாதை, பழைய hardlink அல்லது host IPC ஆகியவை Linux பாதுகாப்பைத் தளர்த்தலாம்.

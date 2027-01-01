@@ -159,19 +159,75 @@ with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:
         if result.returncode:
             raise FilterError("macOS network confinement self-test failed; refusing to run.")
 
+def protected_paths(state):
+    from external_mcp import CONFIG, private_dir
+    private_dir(CONFIG.parent)
+    return (BASE.resolve(),CONFIG.parent.resolve(),Path(state).resolve())
+
+def seatbelt_path_rules(paths):
+    # Deny edits, rename/replacement of these directories, and rename of their
+    # ancestor containers. Paths are canonical and encoded as SBPL strings.
+    paths=tuple(Path(p).resolve() for p in paths)
+    ancestors=set()
+    for p in paths:
+        ancestors.update(a for a in p.parents if a!=Path('/'))
+    return ''.join('(deny file-write* (subpath '+json.dumps(str(p))+'))\n' for p in paths)+''.join('(deny file-write* (literal '+json.dumps(str(p))+'))\n' for p in sorted(ancestors-set(paths)))
+
+def verify_readonly(prefix, paths):
+    # Test both direct write and atomic replacement, against disposable files
+    # only. The guarded attempt clears its environment, simulating an agent
+    # trying to remove inherited scope markers. Fail closed on any success.
+    probe="""import os,sys,pathlib,tempfile
+source=pathlib.Path(sys.argv[1])
+for raw in sys.argv[2:]:
+    p=pathlib.Path(raw)
+    alias=source.with_name(p.name+'-alias')
+    for op in (lambda: p.write_text('bad'), lambda: os.replace(source,p), lambda: p.unlink(),
+               lambda: os.symlink(source,p.parent/(p.name+'-symlink')),lambda: os.link(source,p.parent/(p.name+'-hardlink')),
+               lambda: os.rename(p.parent,p.parent.with_name(p.parent.name+'-renamed')),
+               lambda: os.link(p,alias)):
+        try: op()
+        except OSError: pass
+        else: raise SystemExit('write allowed')
+    try: (p.parent/(p.name+'-new')).write_text('bad')
+    except OSError: pass
+    else: raise SystemExit('create allowed')
+"""
+    canaries=[]
+    probe_dirs=[]
+    source=None
+    try:
+        with tempfile.NamedTemporaryFile(prefix=".aipf-replace-",delete=False) as f:
+            f.write(b"replacement");source=Path(f.name)
+        for path in paths:
+            directory=Path(tempfile.mkdtemp(dir=path,prefix='.aipf-probe-dir-'));probe_dirs.append(directory)
+            with tempfile.NamedTemporaryFile(dir=directory,prefix='.aipf-probe-',delete=False) as f:
+                f.write(b'unchanged');canaries.append(Path(f.name))
+        p=subprocess.run(list(prefix)+[sys.executable,'-c',probe,str(source),*map(str,canaries)],env={},capture_output=True,timeout=8)
+        if p.returncode or any(c.read_bytes()!=b'unchanged' for c in canaries): raise FilterError('Filesystem confinement self-test failed; refusing to run.')
+    finally:
+        if source:
+            for c in canaries: source.with_name(c.name+'-alias').unlink(missing_ok=True)
+            source.unlink(missing_ok=True)
+        for d in probe_dirs:
+            shutil.rmtree(d,ignore_errors=True)
+            shutil.rmtree(d.with_name(d.name+'-renamed'),ignore_errors=True)
+
 @contextmanager
 def guard(port, command, state):
     if sys.platform == "darwin":
         if not Path("/usr/bin/sandbox-exec").is_file():
             raise FilterError("macOS sandbox-exec unavailable: refusing to start.")
         profile = state/"guard.sb"
-        profile.write_text(f'(version 1)\n(allow default)\n(deny network-outbound)\n(allow network-outbound (remote tcp "localhost:{port}"))\n')
+        paths=protected_paths(state)
+        profile.write_text(f'(version 1)\n(allow default)\n(deny network-outbound)\n(allow network-outbound (remote tcp "localhost:{port}"))\n'+seatbelt_path_rules(paths))
         prefix = ["/usr/bin/sandbox-exec","-f",str(profile)]
         verify_macos_network(port,prefix)
+        verify_readonly(prefix,paths)
         yield prefix+command
     elif sys.platform == "linux":
         from linux_guard import guard as linux_guard
-        with linux_guard(port, command, state) as guarded:
+        with linux_guard(port, command, state, protected=protected_paths(state)[:2]) as guarded:
             yield guarded
     else:
         supported()
@@ -186,6 +242,18 @@ def proxy_test_command(port, ca, provider):
         "antigravity": "https://cloudcode-pa.googleapis.com/v1internal:recordCodeAssistMetrics",
     }
     urls=[paths[name] for name in ("claude","chatgpt","antigravity")] if provider==CROSS_PROVIDER_POLICY else [paths[provider]]
+    # An explicit user override may intentionally enable the usual test route.
+    # Test a fresh telemetry path on the same host instead, never the override.
+    from route_exceptions import load as load_routes, RouteScope
+    from urllib.parse import urlsplit
+    scope=RouteScope(load_routes(ca.parent/"rules"/"route-rules.json"))
+    safe_urls=[]
+    for url in urls:
+        u=urlsplit(url)
+        if scope.allowed(u.hostname,u.path,443,"https","POST"):
+            url=f"https://{u.hostname}/telemetry/privacy-filter-self-test-{secrets.token_hex(16)}"
+        safe_urls.append(url)
+    urls=safe_urls
     curl = shutil.which("curl")
     if not curl:
         raise FilterError("curl required for the fail-closed proxy startup self-test.")
@@ -231,13 +299,17 @@ def run_session(provider, args, stop_file, check=False, *, port, session_id, res
     with tempfile.TemporaryDirectory(prefix="ai-filter-") as d:
         state=Path(d); state.chmod(0o700)
         rules=state/"rules"; rules.mkdir(mode=0o700)
-        for name in ("policy.py","filter_addon.py","metadata_scope.py","external_mcp.py"):
+        for name in ("policy.py","filter_addon.py","metadata_scope.py","external_mcp.py","route_exceptions.py"):
             shutil.copyfile(BASE/name,rules/name)
         from external_mcp import load, save
         snapshot=rules/"mcp-rules.json"
         save(load(),snapshot)
+        from route_exceptions import load as load_routes, save as save_routes
+        route_snapshot=rules/"route-rules.json"
+        save_routes(load_routes(),route_snapshot)
         env=os.environ.copy()
         env.pop("AI_FILTER_EXTERNAL_MCP_SNAPSHOT",None)
+        env.pop("AI_FILTER_ROUTE_SNAPSHOT",None)
         env.pop("AI_FILTER_TEST_DIAGNOSTICS",None)
         env["AI_FILTER_BLOCK_LOG"]=str(BASE/"logs"/spec["log"])
         env["AI_FILTER_PROVIDER"]=policy
@@ -247,6 +319,7 @@ def run_session(provider, args, stop_file, check=False, *, port, session_id, res
         proxy_env=env.copy()
         proxy_env["AI_FILTER_SESSION_ID"]=session_id
         proxy_env["AI_FILTER_EXTERNAL_MCP_SNAPSHOT"]=str(snapshot)
+        proxy_env["AI_FILTER_ROUTE_SNAPSHOT"]=str(route_snapshot)
         for key in (*PROXY_KEYS,"NO_PROXY","no_proxy","SSL_CERT_FILE","SSL_CERT_DIR","NODE_EXTRA_CA_CERTS","CODEX_CA_CERTIFICATE"):
             proxy_env.pop(key,None)
         proxy=None
@@ -315,13 +388,13 @@ def private_dir(path):
     return path
 
 def lock_file(path, create=True):
-    flags = os.O_RDWR | os.O_NOFOLLOW | (os.O_CREAT if create else 0)
+    flags = (os.O_RDWR if create else os.O_RDONLY) | os.O_NOFOLLOW | (os.O_CREAT if create else 0)
     fd = os.open(path, flags, 0o600)
     try:
         info = os.fstat(fd)
         if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
             raise FilterError(f"Runtime lock is not a private regular file: {path}")
-        return os.fdopen(fd, "r+")
+        return os.fdopen(fd, "r+" if create else "r")
     except BaseException:
         os.close(fd)
         raise
@@ -571,7 +644,7 @@ def inherited_scope(provider):
         elif sys.platform=="linux":
             from linux_guard import _verify_network
             actual=os.readlink("/proc/self/ns/net")
-            expected_ns=private_read(ca.parent/"linux-network-namespace").strip()
+            expected_ns=private_read(ca.parent/"guard-runtime"/"linux-network-namespace").strip()
             host_ns=scope["host_netns"]
             if (not isinstance(host_ns,str) or actual!=expected_ns or actual==host_ns):
                 raise FilterError("Inherited process is not in its parent's isolated network namespace.")
@@ -746,12 +819,15 @@ def main(argv=None):
     os.umask(0o077)
     args=list(sys.argv[1:] if argv is None else argv)
     if not args or args[0] in ("-h","--help"):
-        print("Usage: filter_cli.py run PROVIDER [--privacy-cross-provider] [CLI args...] | check PROVIDER | status [PROVIDER|all] | stop [PROVIDER|all] [SESSION_ID] | logs PROVIDER [--summary|--follow] | mcp {list,add,remove,test}")
+        print("Usage: filter_cli.py run PROVIDER [--privacy-cross-provider] [CLI args...] | check PROVIDER | status [PROVIDER|all] | stop [PROVIDER|all] [SESSION_ID] | logs PROVIDER [--summary|--follow] | mcp {list,add,remove,test} | route {list,add,remove,test}")
         print("Providers: "+", ".join(PROVIDERS)); return 0 if args else 2
     action=args.pop(0)
     try:
         if action=="mcp":
             from external_mcp import cli
+            return cli(args)
+        if action=="route":
+            from route_exceptions import cli
             return cli(args)
         provider=args.pop(0) if args else ("all" if action in ("stop","status") else "")
         supported()
