@@ -10,7 +10,7 @@ Claude Code, OpenAI Codex, Google Antigravity CLI의 HTTPS 요청을 기본 차�
 |---|---|---|
 | macOS | 프로세스별 sandbox-exec | 실제 로컬 프록시/직접 TCP·UDP 차단, 6개 동시 검사 및 중첩 합성 CLI 호출 확인 |
 | Linux | bubblewrap 네트워크 네임스페이스 + 비공개 UNIX 소켓 릴레이 | Arch Linux에서 6개 동시 프록시·격리 자체 검사 및 중첩 호출 합성 테스트 통과; 실제 대화 검증 필요 |
-| Windows | WSL2에서 Linux용 CLI 실행 | PowerShell 래퍼/인자 처리 시험, 실제 WSL2 시험 필요 |
+| Windows | WSL2에서 Linux용 CLI 실행 | Ubuntu WSL2 설치·격리 검사 통과; 세 CLI 대화 성공 사용자 보고 (초기 로그인 제한은 Windows 안내 참조) |
 
 Windows 네이티브 실행 파일은 지원하지 않습니다. WSL2를 이용하는 방법은 [Windows 설치 안내](windows/README.md)를 보세요. 격리나 프록시 검사 실패 시 보호되지 않은 CLI로 대체 실행하지 않습니다.
 
@@ -19,7 +19,7 @@ Windows 네이티브 실행 파일은 지원하지 않습니다. WSL2를 이용�
 - Python 3.9+, curl, uv/uvx. 프록시는 uvx로 Python 3.12 및 mitmproxy 12.3.2를 준비합니다. 처음 실행 시 의존성 다운로드가 발생할 수 있습니다.
 - macOS: sandbox-exec (OS 제공; 제거되거나 작동하지 않으면 실행 거부).
 - Linux/WSL2: 최신 bubblewrap (bwrap, `--disable-userns` 지원), unprivileged user namespaces를 허용하는 커널. 배포판 정책으로 거부되면 보호 실행도 중단합니다.
-- 사용할 공식 CLI를 **해당 운영체제에서** 설치하고 미리 로그인하세요. 복사한 Mac 실행 파일, 인증 토큰이나 세션은 사용하지 않습니다. 인증/재로그인/업데이트 요청 중 일부는 보호 모드에서 거절될 수 있습니다.
+- 사용할 공식 CLI를 **해당 운영체제에서** 설치하세요. 로그인은 보호 실행으로 먼저 시도합니다. 복사한 Mac 실행 파일, 인증 토큰이나 세션은 사용하지 않습니다. 인증/재로그인/업데이트 요청 중 일부는 보호 모드에서 거절될 수 있습니다.
 
 ## 설치
 
@@ -74,9 +74,13 @@ claude-filtered
 claude-filtered --resume
 codex-filtered
 codex-filtered resume --last
-antigravity-filtered
-antigravity-filtered -c
+agy-filtered
+agy-filtered -c
 ```
+
+기존 `antigravity-filtered`도 동일한 보호 명령으로 유지됩니다. `agy-filter-log`, `agy-filter-stop`도 사용할 수 있습니다.
+
+최초 로그인은 보호 실행으로 먼저 시도하세요. Claude의 연결 확인용 두 GET 경로는 본 버전부터 본문·쿼리 없이 기본 허용합니다. Codex Device Code의 보호 로그인은 Windows 시험에서 완료되지 않았고, 일반 로그인 후 보호 대화는 성공했습니다. [초기 로그인과 오류 대응](windows/README.md#5-첫-로그인과-오류-대응)을 참고하세요.
 
 기존 스크립트도 사용 가능합니다: `scripts/start-claude.sh`, `scripts/start-codex.sh`, `scripts/start-antigravity.sh`. 해당 필터 폴더 밖에서는 절대경로로 실행해도 작업 디렉터리는 유지됩니다. 평소의 `claude`, `codex`, `agy`는 변경하지 않으며 필터가 적용되지 않습니다.
 
@@ -241,7 +245,7 @@ ai-privacy-filter/
 └── windows/                     # WSL2 설치/실행
 ```
 
-일반 `ai-privacy-filter`, `claude-filtered`, `codex-filtered`, `antigravity-filtered` 명령과 루트의 PATH 활성화 스크립트는 그대로 사용합니다. 개발은 Python src 레이아웃이며, 별도 설치 없이 `python3 scripts/filter_cli.py --help` 또는 `./install.sh`로 실행합니다. `PYTHONPATH=src python3 -m unittest discover -s tests -v`로 테스트하세요. 기존 직접 호출 `start-*.sh`, `stop-*.sh`, `show-*-log.sh`는 `scripts/` 경로로 변경합니다.
+일반 `ai-privacy-filter`, `claude-filtered`, `codex-filtered`, `agy-filtered` (호환용 `antigravity-filtered`) 명령과 루트의 PATH 활성화 스크립트는 그대로 사용합니다. 개발은 Python src 레이아웃이며, 별도 설치 없이 `python3 scripts/filter_cli.py --help` 또는 `./install.sh`로 실행합니다. `PYTHONPATH=src python3 -m unittest discover -s tests -v`로 테스트하세요. 기존 직접 호출 `start-*.sh`, `stop-*.sh`, `show-*-log.sh`는 `scripts/` 경로로 변경합니다.
 
 v1.7 프로젝트를 업데이트하려면 v1.8 ZIP을 다른 디렉터리에 먼저 풀고 아래 명령을 실행하세요. 먼저 dry-run 결과를 확인하고 모든 보호 세션을 직접 닫은 뒤 `--apply`를 실행합니다. 진행 중인 세션은 자동 종료하지 않습니다.
 
