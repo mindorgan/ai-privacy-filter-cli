@@ -3,7 +3,8 @@
 param(
     [string]$Distro = 'Ubuntu',
     [switch]$InstallPrerequisites,
-    [switch]$Check
+    [switch]$Check,
+    [switch]$Migrate
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
@@ -20,7 +21,7 @@ if ($LASTEXITCODE -ne 0) {
     throw 'Python 3.9+ must be installed inside the Linux distribution. Retry with -InstallPrerequisites or install manually.'
 }
 $source = (Resolve-Path (Join-Path $PSScriptRoot '..')).ProviderPath
-$payload = @{ source = $source; check = [bool]$Check }
+$payload = @{ source = $source; check = [bool]$Check; migrate = [bool]$Migrate }
 $code = @'
 import base64
 import configparser
@@ -55,21 +56,64 @@ except (OSError, subprocess.CalledProcessError):
 if not source.is_dir():
     sys.exit('The Windows package directory is not mounted in this WSL distribution.')
 required = {
-    'filter_cli.py', 'linux_guard.py', 'filter_addon.py', 'metadata_scope.py', 'external_mcp.py', 'route_exceptions.py', 'policy.py', 'install.sh',
-    'path_shims.py', 'enable-filter-path.sh', 'disable-filter-path.sh',
-    'README.md', 'claude-filtered.py', 'codex-filtered.py', 'antigravity-filtered.py',
-    'start-claude.sh', 'start-codex.sh', 'start-antigravity.sh',
-    'stop-filter.sh', 'show-claude-log.sh', 'show-codex-log.sh', 'show-antigravity-log.sh',
+    'README.md',
+    'pyproject.toml',
+    'install.sh',
+    'enable-filter-path.sh',
+    'disable-filter-path.sh',
+    'filter_cli.py',
+    'src/ai_privacy_filter/__init__.py',
+    'src/ai_privacy_filter/filter_cli.py',
+    'src/ai_privacy_filter/filter_addon.py',
+    'src/ai_privacy_filter/policy.py',
+    'src/ai_privacy_filter/metadata_scope.py',
+    'src/ai_privacy_filter/external_mcp.py',
+    'src/ai_privacy_filter/route_exceptions.py',
+    'src/ai_privacy_filter/linux_guard.py',
+    'src/ai_privacy_filter/path_shims.py',
+    'scripts/filter_cli.py',
+    'scripts/path_shims.py',
+    'scripts/install_links.py',
+    'scripts/build-release.py',
+    'scripts/migrate-layout.py',
+    'scripts/legacy-v1.7.json',
 }
 optional = {
-    'README.en.md', 'README.de.md', 'README.ta.md',
-    'test_path_shims.py', 'test_block_log.py', 'test_metadata_scope.py', 'test_external_mcp.py', 'test_route_exceptions.py',
-    'requirements.txt', 'run-filter.sh', 'test_policy.py', 'test_claude_remote_policy.py',
-    'test_filter_cli.py', 'test_linux_guard.py', 'filter-log.py',
-    'codex-filter-log.py', 'antigravity-filter-log.py', 'stop-filter.py',
-    'stop-codex-filter.py', 'stop-antigravity-filter.py', 'start-claude-remote.sh',
-    'stop-codex.sh', 'stop-antigravity.sh', 'stop-claude.sh',
-    'claude-network.sb', 'codex-network.sb', 'antigravity-cli-network.sb',
+    'docs/README.en.md',
+    'docs/README.de.md',
+    'docs/README.ta.md',
+    '.gitignore',
+    'scripts/run-filter.sh',
+    'scripts/start-claude.sh',
+    'scripts/start-codex.sh',
+    'scripts/start-antigravity.sh',
+    'scripts/start-claude-remote.sh',
+    'scripts/stop-claude.sh',
+    'scripts/stop-codex.sh',
+    'scripts/stop-antigravity.sh',
+    'scripts/stop-filter.sh',
+    'scripts/stop-filter.command',
+    'scripts/show-claude-log.sh',
+    'scripts/show-codex-log.sh',
+    'scripts/show-antigravity-log.sh',
+    'tests/test_policy.py',
+    'tests/test_claude_remote_policy.py',
+    'tests/test_filter_cli.py',
+    'tests/test_linux_guard.py',
+    'tests/test_block_log.py',
+    'tests/test_path_shims.py',
+    'tests/test_metadata_scope.py',
+    'tests/test_external_mcp.py',
+    'tests/test_route_exceptions.py',
+    'tests/test_layout.py',
+    'windows/README.md',
+    'windows/README.en.md',
+    'windows/README.de.md',
+    'windows/README.ta.md',
+    'windows/common.ps1',
+    'windows/install.ps1',
+    'windows/run.ps1',
+    'windows/test_launcher.py',
 }
 missing = [name for name in sorted(required)
            if not (source/name).is_file() or (source/name).is_symlink()]
@@ -97,14 +141,17 @@ if target.exists():
                if not (target/name).is_file() or (target/name).is_symlink()
                or hashlib.sha256(contents(source/name)).digest() != hashlib.sha256((target/name).read_bytes()).digest()]
     if changed:
-        sys.exit('A different installation is already present. Stop protected sessions, back up '
-                 + str(target) + ' and retry with a fresh directory. No existing files were changed.')
+        if not data.get('migrate'):
+            sys.exit('A different installation is already present. Close protected sessions and re-run with -Migrate to review/back up a verified v1.7 layout; no changes made.')
+        result=subprocess.call([sys.executable,str(source/'scripts/migrate-layout.py'),str(target),'--apply'])
+        if result:sys.exit(result)
     print('The same source package is already staged; retrying setup.')
 else:
     stage = Path(tempfile.mkdtemp(prefix='.ai-privacy-filter-install-', dir=target.parent))
     try:
         for name in files:
             dest = stage/name
+            dest.parent.mkdir(parents=True,exist_ok=True)
             dest.write_bytes(contents(source/name))
             dest.chmod(0o700 if dest.suffix in {'.sh', '.py'} else 0o600)
         if target.exists() or target.is_symlink():

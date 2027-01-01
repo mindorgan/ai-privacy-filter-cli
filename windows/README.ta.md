@@ -1,6 +1,6 @@
 # Windows-இல் நிறுவுவதும் இயக்குவதும் (WSL2) — v1.3
 
-[한국어](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [தமிழ்](README.ta.md) · [முதன்மை வழிகாட்டி](../README.ta.md)
+[한국어](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [தமிழ்](README.ta.md) · [முதன்மை வழிகாட்டி](../docs/README.ta.md)
 
 Windows native app/CLI-க்கு ஆதரவு இல்லை. **Windows-இல் உள்ள Ubuntu அல்லது Debian WSL2 சூழலில் Linux CLI-யையும் filter-ஐயும் சேர்த்து நிறுவி** இயக்க வேண்டும். தனி Linux network namespace பயன்படுத்தப்படுவதால் Windows முழுவதற்குமான firewall, certificate store அல்லது network settings மாற்றப்படுவதில்லை. WSL2-ஐப் பயன்படுத்த முடியாவிட்டாலோ network isolation சோதனை தோல்வியடைந்தாலோ CLI தொடங்காது. பாதுகாப்பற்ற Windows CLI-க்கு தானாக மாறாது.
 

@@ -36,7 +36,8 @@ class LauncherTests(unittest.TestCase):
                     whitelist[name] = ast.literal_eval(node.value)
         self.assertEqual(set(whitelist), {"required", "optional"})
         for source in whitelist["required"] | whitelist["optional"]:
-            self.assertEqual(Path(source).name, source)
+            self.assertFalse(Path(source).is_absolute())
+            self.assertNotIn("..", Path(source).parts)
             self.assertNotIn("desktop", source)
             self.assertNotIn("web-filter", source)
             self.assertFalse(source.endswith((".pem", ".key", ".jsonl")))
@@ -51,7 +52,8 @@ class LauncherTests(unittest.TestCase):
             home = Path(tmp)
             root = home / ".local/share/ai-privacy-filter"
             root.mkdir(parents=True)
-            (root / "filter_cli.py").write_text(
+            (root / "scripts").mkdir()
+            (root / "scripts/filter_cli.py").write_text(
                 "import json,os,sys; print(json.dumps([sys.argv[1:],os.getcwd()]))"
             )
             cwd = home / "project with spaces"

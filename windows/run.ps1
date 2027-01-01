@@ -38,7 +38,7 @@ if os.geteuid() == 0:
 data = json.loads(base64.b64decode(sys.argv[1]))
 home = Path.home()
 root = home/'.local/share/ai-privacy-filter'
-script = root/'filter_cli.py'
+script = root/'scripts/filter_cli.py'
 if not script.is_file():
     sys.exit('The filter is not installed in this WSL distribution. Run windows/install.ps1.')
 os.environ['PATH'] = os.pathsep.join((str(home/'.local/bin'), str(home/'.cargo/bin'), os.environ.get('PATH', '')))

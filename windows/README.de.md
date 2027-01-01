@@ -1,6 +1,6 @@
 # Installation und Verwendung unter Windows (WSL2)
 
-[한국어](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [தமிழ்](README.ta.md) · [Hauptanleitung](../README.de.md)
+[한국어](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [தமிழ்](README.ta.md) · [Hauptanleitung](../docs/README.de.md)
 
 Native Windows-Anwendungen und -CLI werden nicht unterstützt. **Die Linux-CLI und der Filter werden gemeinsam unter Ubuntu oder Debian in WSL2 auf Windows installiert und ausgeführt.** Der separate Linux-Netzwerk-Namensraum macht Änderungen an der systemweiten Windows-Firewall, dem Zertifikatsspeicher und den Netzwerkeinstellungen überflüssig. Steht WSL2 nicht zur Verfügung oder schlägt die Netzwerkisolierungsprüfung fehl, wird die CLI nicht gestartet. Es erfolgt kein automatischer Wechsel zur ungeschützten Windows-CLI.
 
